@@ -1,0 +1,27 @@
+# Citation metadata for the apesens repository, in the Citation File Format
+# (https://citation-file-format.github.io). GitHub reads this file for its
+# "Cite this repository" button. In R, citation("apesens") gives the same two
+# references from inst/CITATION; the paper's reference is also in README.md.
+# When the paper gets a year or a journal, update all three.
+cff-version: 1.2.0
+message: "To cite the method that apesens implements, please cite the paper (the preferred citation below). To cite the software, please cite the package."
+type: software
+title: "apesens: Sensitivity Analysis for Average Partial Effects in Probit Models"
+authors:
+  - family-names: "Wulff"
+    given-names: "Jesper N."
+license: MIT
+repository-code: "https://github.com/jespernwulff/apesens"
+url: "https://github.com/jespernwulff/apesens"
+preferred-citation:
+  type: unpublished
+  title: "Sensitivity Analysis of Average Partial and Average Interaction Effects in Probit Models"
+  authors:
+    - family-names: "Taylor"
+      given-names: "Luke"
+    - family-names: "Wulff"
+      given-names: "Jesper N."
+    - family-names: "Würtz"
+      given-names: "Allan H."
+  year: "in preparation"
+  notes: "Manuscript, Department of Economics and Business Economics, Aarhus University"
