@@ -161,11 +161,13 @@ What has been checked: the test suite has 1141 expectations, among them comparis
 
 Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aie()`, the benchmark-calibrated range of versions up to 0.9.3, was removed in 1.0.0. `apesens_aggregate()` and the deprecated functions still use the calibration rule of versions before 0.9.3.
 
-The method and the simulation evidence are described in a paper in preparation; a reference will be added here.
+The method and the simulation evidence are described in Taylor, Wulff and Würtz (in preparation); see References.
 
 ## References
 
 Cinelli, C., and Hazlett, C. (2020). Making sense of sensitivity: extending omitted variable bias. *Journal of the Royal Statistical Society Series B* 82 (1), 39-67.
+
+Taylor, L., Wulff, J. N., and Würtz, A. H. (in preparation). Sensitivity analysis of average partial and average interaction effects in probit models. Manuscript, Department of Economics and Business Economics, Aarhus University.
 
 Wooldridge, J. M. (2010). *Econometric analysis of cross section and panel data* (2nd ed.). MIT Press.
 
