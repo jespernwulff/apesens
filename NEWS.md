@@ -299,6 +299,8 @@ well.
   precision", "honest" and "defensible" intervals, "empirically
   calibrated", "~50% tighter").
 * `citation("apesens")` printed the author's name wrongly.
+* `citation("apesens")` now gives two entries: the paper that describes
+  the method (in preparation) and the package.
 * Both vignettes are rebuilt; the pre-built introductory vignette of
   earlier versions showed numbers from before 0.8.0.
 * `inst/investigations/` (working notes of version 0.7.7, on the removed

@@ -1,0 +1,30 @@
+## Citation information for the apesens package: citation("apesens").
+## Two entries. The first is the paper that describes the method; its authors are the
+## authors of the paper. The second is the software; its author is the author of the package.
+## 'meta' is the package's DESCRIPTION, supplied by R when this file is read.
+## The paper has no year yet: "in preparation" stands in its place, so that the entry
+## does not print as "(????)".
+
+year <- sub("-.*", "", meta$Date)
+if (length(year) != 1L || is.na(year) || !nzchar(year)) year <- format(Sys.Date(), "%Y")
+
+bibentry(
+  bibtype = "Unpublished",
+  header  = "To cite the method that apesens implements, please cite the paper:",
+  title   = "Sensitivity Analysis of Average Partial and Average Interaction Effects in Probit Models",
+  author  = c(person("Luke", "Taylor"),
+              person(c("Jesper", "N."), "Wulff"),
+              person(c("Allan", "H."), "W\u00fcrtz")),
+  year    = "in preparation",
+  note    = "Manuscript, Department of Economics and Business Economics, Aarhus University"
+)
+
+bibentry(
+  bibtype = "Manual",
+  header  = "To cite the software, please cite the package:",
+  title   = paste0("apesens: ", gsub("[[:space:]]+", " ", meta$Title)),
+  author  = person(c("Jesper", "N."), "Wulff"),
+  year    = year,
+  note    = paste("R package version", meta$Version),
+  url     = "https://github.com/jespernwulff/apesens"
+)
