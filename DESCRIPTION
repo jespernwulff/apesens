@@ -1,0 +1,48 @@
+Package: apesens
+Type: Package
+Title: Sensitivity Analysis for Average Partial Effects in Probit Models
+Version: 1.0.0
+Date: 2026-12-03
+Authors@R: person(given = c("Jesper", "N."),
+                  family = "Wulff",
+                  email = "jwulff@econ.au.dk",
+                  role = c("aut", "cre"))
+Author: Jesper N. Wulff [aut, cre]
+Maintainer: Jesper N. Wulff <jwulff@econ.au.dk>
+Description: Procedure for omitted-variable sensitivity analysis targeting the
+    Average Partial Effect (APE) in probit models. Analogous in spirit to
+    sensemakr (Cinelli and Hazlett 2020) but on the probability scale rather
+    than the latent-index coefficient. The top-level wrapper apesens() handles
+    continuous and binary treatments. For a continuous treatment it offers
+    three benchmark interpretations (observable-strength, strict structural
+    identity, generalized structural with user-supplied Cor(U, X) prior); a
+    binary treatment is evaluated with a bivariate probit at a fixed latent
+    correlation, anchored at the benchmark's observable strength. Also:
+    grouped benchmarks for joint confounder bundles, multi-confounder
+    aggregation, a benchmark-free Robustness Value, breakdown-k search,
+    sensitivity plots, robust standard errors via vcov_fun, and a
+    parallelized bootstrap. The Average Interaction Effect (AIE) of a two-way
+    continuous-continuous interaction is computed by aie_glm_2way_cc(), and
+    apesens_aie_sbi() gives a simulation-based sensitivity interval for it.
+URL: https://github.com/jespernwulff/apesens
+BugReports: https://github.com/jespernwulff/apesens/issues
+Depends: R (>= 4.0.0)
+Imports:
+    stats,
+    utils,
+    parallel,
+    graphics,
+    grDevices
+Suggests:
+    sandwich,
+    ranger,
+    pbapply,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: false
+Config/testthat/edition: 2
+

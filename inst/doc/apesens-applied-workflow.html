@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Applied workflow with apesens</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Applied workflow with apesens</h1>
+
+
+
+<div id="what-this-vignette-covers" class="section level2">
+<h2>What this vignette covers</h2>
+<p>This vignette walks through the <code>apesens</code> applied workflow
+for probit-model sensitivity analysis on the <strong>probability-scale
+APE</strong>. It covers:</p>
+<ul>
+<li>The high-level <code>apesens()</code> wrapper (replaces direct calls
+to the lower-level functions).</li>
+<li><strong>Three answer modes</strong>: observable, strict structural,
+generalized structural (with cor_XU prior).</li>
+<li><strong>Grouped benchmarks</strong> — sensemakr-style joint
+partial-<span class="math inline">\(R^2\)</span> anchoring.</li>
+<li><strong>Multivariate-rho</strong> priors for groups.</li>
+<li><strong>Multi-confounder aggregation</strong> —
+<code>apesens_aggregate()</code> for K independent omitted
+variables.</li>
+<li><strong>Benchmark-free Robustness Value</strong> —
+<code>apesens_rv()</code>, the analog of
+<code>sensemakr::sensemakr()</code>’s RV.</li>
+<li>Bootstrap CIs and recommended applied workflows.</li>
+</ul>
+<p>For a walk-through of the functions that <code>apesens()</code> is
+built from, see <code>vignette(&quot;apesens-intro&quot;)</code>.</p>
+</div>
+<div id="setup" class="section level2">
+<h2>Setup</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(apesens)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2027</span>)</span></code></pre></div>
+<p>We use a small synthetic example designed to mimic a typical applied
+scenario: a binary outcome (think “patient mortality”), a continuous
+treatment (think “dose”), and four observed controls (mix of
+demographic, clinical, and behavioral). One control (<code>X1</code>) is
+moderately correlated with an omitted confounder <span class="math inline">\(U\)</span> that affects both treatment and
+outcome.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="dv">4000</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="do">## Build correlated (X1, U) plus three independent controls</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>X1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>U  <span class="ot">&lt;-</span> <span class="fl">0.3</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.3</span><span class="sc">^</span><span class="dv">2</span>) <span class="sc">*</span> <span class="fu">rnorm</span>(n)  <span class="co"># cor(X1, U) = 0.3</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>X2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>X3 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>X4 <span class="ot">&lt;-</span> <span class="fl">0.4</span> <span class="sc">*</span> X3 <span class="sc">+</span> <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.4</span><span class="sc">^</span><span class="dv">2</span>) <span class="sc">*</span> <span class="fu">rnorm</span>(n)   <span class="co"># X3, X4 share a factor</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>T_ <span class="ot">&lt;-</span> <span class="fl">0.4</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> X2 <span class="sc">+</span> <span class="fl">0.15</span> <span class="sc">*</span> X3 <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>Y  <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fl">0.4</span> <span class="sc">*</span> T_ <span class="sc">-</span> <span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> X2 <span class="sc">+</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>                  <span class="fl">0.3</span> <span class="sc">*</span> X3 <span class="sc">+</span> <span class="fl">0.2</span> <span class="sc">*</span> X4 <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Y =</span> Y, <span class="at">T_ =</span> T_, <span class="at">X1 =</span> X1, <span class="at">X2 =</span> X2, <span class="at">X3 =</span> X3, <span class="at">X4 =</span> X4)</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="do">## True APE (from the full latent model, including U)</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>eta_true <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> T_ <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> X2 <span class="sc">+</span> <span class="fl">0.3</span> <span class="sc">*</span> X3 <span class="sc">+</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>             <span class="fl">0.2</span> <span class="sc">*</span> X4 <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> U</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>ape_true <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">dnorm</span>(eta_true)) <span class="sc">*</span> <span class="fl">0.4</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;n = %d, P(Y=1) = %.3f, true APE = %.4f</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>            n, <span class="fu">mean</span>(Y), ape_true))</span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; n = 4000, P(Y=1) = 0.471, true APE = 0.0955</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(Y <span class="sc">~</span> T_ <span class="sc">+</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3 <span class="sc">+</span> X4,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>            <span class="at">family =</span> <span class="fu">binomial</span>(<span class="st">&quot;probit&quot;</span>), <span class="at">data =</span> df)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">summary</span>(fit)<span class="sc">$</span>coefficients</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;               Estimate Std. Error   z value      Pr(&gt;|z|)</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; (Intercept) -0.1040969 0.02364953 -4.401650  1.074308e-05</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; T_           0.5300746 0.02373463 22.333383 1.751532e-110</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; X1           0.4823912 0.02859723 16.868460  7.677165e-64</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; X2           0.3001371 0.02490713 12.050247  1.933691e-33</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; X3           0.2242992 0.02639573  8.497556  1.936235e-17</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; X4           0.2299456 0.02605531  8.825286  1.091800e-18</span></span></code></pre></div>
+<p>The naive estimate (which omits <span class="math inline">\(U\)</span>) over-states the treatment effect
+because <span class="math inline">\(U\)</span> enters both <span class="math inline">\(T\)</span> and <span class="math inline">\(Y^*\)</span>.</p>
+</div>
+<div id="the-apesens-wrapper" class="section level2">
+<h2>The <code>apesens()</code> wrapper</h2>
+<p>The high-level entry point for most analyses. It auto-dispatches
+binary vs continuous T, takes a benchmark covariate, and returns an
+<code>apesens_result</code> object with a custom print method.</p>
+<div id="observable-strength-benchmark-mode-1" class="section level3">
+<h3>Observable-strength benchmark (Mode 1)</h3>
+<p>The default sensemakr-style answer: “if <span class="math inline">\(U\)</span> had the same observable joint partial
+<span class="math inline">\(R^2\)</span>s as <code>X1</code>, what would
+the APE be?”</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>res_obs <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>, <span class="at">benchmark =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                    <span class="at">mode =</span> <span class="st">&quot;observable&quot;</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                    <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">print</span>(res_obs)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;   treatment : T_ (continuous)</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;   benchmark : X1</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   mode      : observable</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt;   Observable-strength benchmark (worst-case sign per (k)):</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt;  benchmark kT kY      ape       se      t r2_T_ach r2_Y_ach capped</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt;         X1  1  1  0.09309 0.005356 17.379   0.1910   0.1579  FALSE</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt;         X1  2  2  0.03464 0.005925  5.846   0.3821   0.3158  FALSE</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt;         X1  3  3 -0.04889 0.007077 -6.907   0.5731   0.4736  FALSE</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p>The envelope shows the implied APE at <span class="math inline">\(k =
+1, 2, 3\)</span> multiples of <code>X1</code>’s observable strength.</p>
+</div>
+<div id="structural-range-benchmark-mode-3-recommended" class="section level3">
+<h3>Structural-range benchmark (Mode 3, recommended)</h3>
+<p>The recommended applied interface. The user supplies a <em>range</em>
+for <span class="math inline">\(\mathrm{Cor}(U, X_1)\)</span>; the
+procedure returns the implied APE for each value in the grid. If the
+prior range covers the true correlation, the implied APE range covers
+truth.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>res_struct <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>, <span class="at">benchmark =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                       <span class="at">mode =</span> <span class="st">&quot;structural_range&quot;</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                       <span class="at">cor_XU =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                       <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">print</span>(res_struct)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;   treatment : T_ (continuous)</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt;   benchmark : X1</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt;   mode      : structural_range</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt;   Implied APE under Cor(U, X1) in [0, 0.3]:</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt;  benchmark k   ape_lo ape_hi   width cells_ok cells</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;         X1 1  0.06650 0.1045 0.03805        4     4</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;         X1 2 -0.06193 0.0208 0.08274        2     4</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;         X1 3       NA     NA      NA        0     4</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   Note: some cells were not evaluable (status: ceiling_exceeded, t_residual_infeasible) and are left</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a><span class="co">#&gt;   out of the range above; an NA bound means that no cell was evaluable.</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a><span class="co">#&gt;   See $details$status.</span></span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a><span class="co">#&gt;   Rows with cells_ok &lt; cells (k = 2) are ranges over part of the</span></span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co">#&gt;   cor_XU grid only; do not compare them with rows that cover the whole grid.</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p>The envelope spans <code>cor_XU</code> ∈ [0, 0.3] and gives a
+defensible range under the structural-equivalence interpretation.</p>
+</div>
+</div>
+<div id="grouped-benchmarks-bundle-of-correlated-proxies" class="section level2">
+<h2>Grouped benchmarks (bundle of correlated proxies)</h2>
+<p>When a hypothetical confounder is best proxied by SEVERAL observed
+covariates jointly (e.g., income + education + occupation as proxies for
+SES), use a grouped benchmark.</p>
+<div id="grouped-observable-mode-1-on-a-bundle" class="section level3">
+<h3>Grouped observable (Mode 1 on a bundle)</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>res_grp_obs <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                        <span class="at">benchmark =</span> <span class="fu">list</span>(<span class="at">SES =</span> <span class="fu">c</span>(<span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>)),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                        <span class="at">mode =</span> <span class="st">&quot;observable&quot;</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                        <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">print</span>(res_grp_obs)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt;   treatment : T_ (continuous)</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt;   benchmark : SES = {X3, X4}  [grouped]</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt;   mode      : observable</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt;   Observable-strength benchmark (worst-case sign per (k)):</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt;  benchmark kT kY    ape       se     t r2_T_ach r2_Y_ach capped</span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt;        SES  1  1 0.1285 0.005140 24.99  0.01427   0.1244  FALSE</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;        SES  2  2 0.1184 0.005191 22.80  0.02854   0.2488  FALSE</span></span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;        SES  3  3 0.1081 0.005251 20.58  0.04281   0.3732  FALSE</span></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p>The bundle’s <em>joint</em> partial <span class="math inline">\(R^2\)</span> typically exceeds any single
+member’s, so a SES-bundle confounder is treated as stronger than X3 or
+X4 alone.</p>
+</div>
+<div id="grouped-structural-mode-3-on-a-bundle" class="section level3">
+<h3>Grouped structural (Mode 3 on a bundle)</h3>
+<p>The default <code>group_interpretation = &quot;structural&quot;</code> uses an
+attenuation-corrected inversion (the single-variable Mode 3 semantics
+applied to the group’s contribution to the index):</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>res_grp_struct <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                           <span class="at">benchmark =</span> <span class="fu">list</span>(<span class="at">SES =</span> <span class="fu">c</span>(<span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>)),</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                           <span class="at">mode =</span> <span class="st">&quot;structural_range&quot;</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                           <span class="at">cor_XU =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>                           <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">print</span>(res_grp_struct)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt;   treatment : T_ (continuous)</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt;   benchmark : SES = {X3, X4}  [grouped]</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;   mode      : structural_range</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;   Implied APE under Cor(U, group {SES}) in [0, 0.2]:</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt;  benchmark k  ape_lo ape_hi    width cells_ok cells</span></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt;        SES 1 0.12760 0.1316 0.004007        3     3</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt;        SES 2 0.09334 0.1183 0.024939        3     3</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt;        SES 3 0.08082 0.1030 0.022227        2     3</span></span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="co">#&gt;   Note: some cells were not evaluable (status: ceiling_exceeded) and are left</span></span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="co">#&gt;   out of the range above; an NA bound means that no cell was evaluable.</span></span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="co">#&gt;   See $details$status.</span></span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="co">#&gt;   Rows with cells_ok &lt; cells (k = 3) are ranges over part of the</span></span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="co">#&gt;   cor_XU grid only; do not compare them with rows that cover the whole grid.</span></span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+</div>
+<div id="grouped-structural-with-per-x-correlation-prior-multirho" class="section level3">
+<h3>Grouped structural with PER-X correlation prior (multirho)</h3>
+<p>If you suspect <span class="math inline">\(U\)</span> has DIFFERENT
+correlations with each bundle member (e.g., “<span class="math inline">\(U\)</span> is strongly correlated with income but
+weakly with education”), supply a <em>list</em> of named numeric
+vectors, one vector per prior (a plain named vector would be read as
+several scalar priors):</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>res_grp_multirho <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                             <span class="at">benchmark =</span> <span class="fu">list</span>(<span class="at">SES =</span> <span class="fu">c</span>(<span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>)),</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>                             <span class="at">mode =</span> <span class="st">&quot;structural_range&quot;</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>                             <span class="at">cor_XU =</span> <span class="fu">list</span>(</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>                               <span class="fu">c</span>(<span class="at">X3 =</span> <span class="fl">0.05</span>, <span class="at">X4 =</span> <span class="fl">0.25</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>                               <span class="fu">c</span>(<span class="at">X3 =</span> <span class="fl">0.10</span>, <span class="at">X4 =</span> <span class="fl">0.20</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>                               <span class="fu">c</span>(<span class="at">X3 =</span> <span class="fl">0.20</span>, <span class="at">X4 =</span> <span class="fl">0.10</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>                             ),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>                             <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>))</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="fu">print</span>(res_grp_multirho)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt;   treatment : T_ (continuous)</span></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;   benchmark : SES = {X3, X4}  [grouped]</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt;   mode      : structural_range</span></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt;   Implied APE across 3 cor_XU prior(s):</span></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a><span class="co">#&gt;  benchmark k ape_lo ape_hi    width cells_ok cells</span></span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a><span class="co">#&gt;        SES 1   0.13 0.1311 0.001056        3     3</span></span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="fu">head</span>(res_grp_multirho<span class="sc">$</span>details[, <span class="fu">c</span>(<span class="st">&quot;rho_label&quot;</span>, <span class="st">&quot;ape&quot;</span>, <span class="st">&quot;se&quot;</span>, <span class="st">&quot;t&quot;</span>)], <span class="dv">8</span>)</span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt;           rho_label       ape          se        t</span></span>
+<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt; 1 X3=0.050,X4=0.250 0.1300478 0.005133260 25.33435</span></span>
+<span id="cb8-31"><a href="#cb8-31" tabindex="-1"></a><span class="co">#&gt; 2 X3=0.050,X4=0.250 0.1503865 0.005063010 29.70298</span></span>
+<span id="cb8-32"><a href="#cb8-32" tabindex="-1"></a><span class="co">#&gt; 3 X3=0.050,X4=0.250 0.1503865 0.005063010 29.70298</span></span>
+<span id="cb8-33"><a href="#cb8-33" tabindex="-1"></a><span class="co">#&gt; 4 X3=0.050,X4=0.250 0.1300478 0.005133260 25.33435</span></span>
+<span id="cb8-34"><a href="#cb8-34" tabindex="-1"></a><span class="co">#&gt; 5 X3=0.100,X4=0.200 0.1304008 0.005131713 25.41078</span></span>
+<span id="cb8-35"><a href="#cb8-35" tabindex="-1"></a><span class="co">#&gt; 6 X3=0.100,X4=0.200 0.1498136 0.005064455 29.58138</span></span>
+<span id="cb8-36"><a href="#cb8-36" tabindex="-1"></a><span class="co">#&gt; 7 X3=0.100,X4=0.200 0.1498136 0.005064455 29.58138</span></span>
+<span id="cb8-37"><a href="#cb8-37" tabindex="-1"></a><span class="co">#&gt; 8 X3=0.100,X4=0.200 0.1304008 0.005131713 25.41078</span></span></code></pre></div>
+<p>The <code>rho_label</code> column gives unambiguous identification of
+each prior.</p>
+</div>
+</div>
+<div id="binary-treatments" class="section level2">
+<h2>Binary treatments</h2>
+<p>For a binary treatment <code>apesens()</code> evaluates each
+coordinate with a recursive bivariate probit whose latent error
+correlation is fixed at the value the coordinate implies (since version
+0.9.0; see <code>?binary_fixed_r</code>). The coordinate at multiple
+<span class="math inline">\(k\)</span> is <span class="math inline">\(k\)</span> times the benchmark’s latent partial
+<span class="math inline">\(R^2\)</span>s, with <span class="math inline">\(U\)</span> independent of <span class="math inline">\(X\)</span>, so <code>cor_XU</code> plays no role
+and every <code>mode</code> gives the same answer. The four sign pairs
+collapse to the two sign products, and a multiple whose implied partial
+<span class="math inline">\(R^2\)</span> reaches one is reported as
+inadmissible.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fl">0.5</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.3</span> <span class="sc">*</span> X2 <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>Yb <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="sc">-</span><span class="fl">0.2</span> <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> D <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> X2 <span class="sc">+</span> <span class="fl">0.3</span> <span class="sc">*</span> X3 <span class="sc">+</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>                   <span class="fl">0.5</span> <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>fit_b <span class="ot">&lt;-</span> <span class="fu">glm</span>(Yb <span class="sc">~</span> D <span class="sc">+</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3 <span class="sc">+</span> X4, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="st">&quot;probit&quot;</span>))</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>res_bin <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit_b, <span class="at">treatment =</span> <span class="st">&quot;D&quot;</span>, <span class="at">benchmark =</span> <span class="st">&quot;X1&quot;</span>, <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="fu">print</span>(res_bin)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; apesens — sensitivity analysis for the APE</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt;   n         : 4000</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;   treatment : D (binary)</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;   benchmark : X1</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;   mode      : observable</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt;   engine    : biprobit_fixed_r</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;               [binary T -&gt; bivariate probit at the implied correlation]</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.2182  (SE 0.0158, t 13.81)</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt;   Implied APE at k times the benchmark&#39;s latent partial R2s,</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt;   U independent of X; range over the two sign products:</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt;  benchmark k   ape_lo ape_hi  width   ape_wc   t_wc   r2_T   r2_Y status</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt;         X1 1  0.08892 0.3455 0.2565  0.08892  5.963 0.2434 0.1732     ok</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt;         X1 2 -0.06066 0.4849 0.5455 -0.06066 -4.636 0.4868 0.3465     ok</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p><code>ape_wc</code> is the worst case toward zero, the branch whose
+sign product equals the sign of the naive APE. For binary treatments the
+multiples scale the partial <span class="math inline">\(R^2\)</span>s
+linearly, as in sensemakr, whereas the continuous-treatment structural
+mode scales the loadings; multiples are therefore not on the same scale
+across the two cases.</p>
+</div>
+<div id="multi-confounder-aggregation-apesens_aggregate" class="section level2">
+<h2>Multi-confounder aggregation: <code>apesens_aggregate()</code></h2>
+<p>When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a
+different observable, use <code>apesens_aggregate()</code>. The
+procedure treats each entry as one distinct latent factor and aggregates
+their joint structural strengths.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>res_agg <span class="ot">&lt;-</span> <span class="fu">apesens_aggregate</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">confounder_list =</span> <span class="fu">list</span>(</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>    <span class="st">&quot;X1&quot;</span>,                 <span class="co"># one confounder proxied by X1</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>    <span class="fu">c</span>(<span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>)         <span class="co"># another confounder proxied by X3 + X4 bundle</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  ),</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">cor_XU =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>),</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="fu">print</span>(res_agg)</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; apesens_aggregate — multi-confounder sensitivity</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt;   n            : 4000</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt;   treatment    : T_</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt;   n_confounders: 2</span></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt;     [1] X1</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt;     [2] X3 + X4</span></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt;   naive APE    : 0.1384  (SE 0.0051, t 27.15)</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="co">#&gt;   Aggregated implied APE under cor_XU in [0, 0.1]:</span></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero per (k, cor_XU); span across cor_XU)</span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="co">#&gt;  k   ape_lo   ape_hi    width</span></span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="co">#&gt;  1  0.05722  0.05793 0.000716</span></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt;  2 -0.06481 -0.06334 0.001463</span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt;   Each entry treated as an INDEPENDENT confounder.</span></span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;   Recovered structural strengths per spec:</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt;     [1] X1: pi=0.5402 gamma_struct=0.7551</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt;     [2] X3+X4: pi=0.1338 gamma_struct=0.4150</span></span></code></pre></div>
+<p>When to use which:</p>
+<ul>
+<li>Single hypothesized confounder, one proxy →
+<code>apesens(fit, &quot;T&quot;, &quot;X1&quot;)</code>.</li>
+<li>Single confounder, multiple correlated proxies →
+<code>apesens(fit, &quot;T&quot;, benchmark = list(name = c(&quot;X1&quot;, &quot;X2&quot;)))</code>.</li>
+<li>MULTIPLE confounders, each with its own proxy →
+<code>apesens_aggregate(fit, &quot;T&quot;, list(&quot;X1&quot;, c(&quot;X3&quot;,&quot;X4&quot;)))</code>.</li>
+</ul>
+</div>
+<div id="benchmark-free-robustness-value-apesens_rv" class="section level2">
+<h2>Benchmark-free Robustness Value: <code>apesens_rv()</code></h2>
+<p>The benchmark-free question: “what is the smallest partial <span class="math inline">\(R^2\)</span> in BOTH legs (on the diagonal) that
+would zero the APE?” Analog of sensemakr’s RV but on the probit latent
+scale.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>rv <span class="ot">&lt;-</span> <span class="fu">apesens_rv</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>, <span class="at">n_grid =</span> <span class="dv">20</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">print</span>(rv)</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt; apesens — robustness values (benchmark-free)</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt; ==================================================</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt;   Treatment: continuous</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt;   Naive APE: 0.1384 (SE 0.0051, t 27.15)</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt;   Grid cap : R^2 in [0.001, 0.95]</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt;   RV_q  (point-to-zero):       0.4407</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt;   RV_qa (alpha=0.05 signif): 0.4122</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt;   Interpretation:</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt;   A confounder explaining at least 44.1% of variance in BOTH</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt;   treatment (T) and latent outcome (Y*) residuals (orthogonal to X)</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt;   is strong enough to bring the probit APE to zero.</span></span></code></pre></div>
+<p>Two scalar outputs:</p>
+<ul>
+<li><code>rv_q</code>: smallest <span class="math inline">\(r\)</span>
+that drives the point estimate to zero.</li>
+<li><code>rv_qa</code>: smallest <span class="math inline">\(r\)</span>
+that drives the lower CI bound to zero.</li>
+</ul>
+<p><code>apesens_rv</code> complements <code>breakdown_k</code> (which
+gives the benchmark-anchored multiple): the former is observable-free,
+the latter is benchmark-anchored.</p>
+</div>
+<div id="bootstrap-cis" class="section level2">
+<h2>Bootstrap CIs</h2>
+<p>The no-bootstrap Mode 3 envelope is NOT a frequentist CI — it shows
+the range of point estimates across the rho prior, not data-sampling
+uncertainty. For calibrated coverage, use
+<code>bootstrap = TRUE</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="do">## About a minute for n_boot = 200 on one core at this sample size.</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="do">## Set eval = TRUE to run.</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>res_boot <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>, <span class="at">benchmark =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                     <span class="at">mode =</span> <span class="st">&quot;structural_range&quot;</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>                     <span class="at">cor_XU =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>                     <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>),</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>                     <span class="at">bootstrap =</span> <span class="cn">TRUE</span>, <span class="at">n_boot =</span> <span class="dv">200</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="fu">print</span>(res_boot)</span></code></pre></div>
+<p>The bootstrap interval of a single cell is a percentile interval for
+the implied APE at that cell. For the range over the <code>cor_XU</code>
+prior as a whole, <code>apesens_simultaneous()</code> gives a
+simultaneous interval and reports whether every resample had the same
+feasible cells.</p>
+</div>
+<div id="comparison-to-sensemakr" class="section level2">
+<h2>Comparison to sensemakr</h2>
+<p><code>apesens</code> and <code>sensemakr</code> agree on substantive
+verdicts when applied to the same data — same partial <span class="math inline">\(R^2\)</span> benchmarks, same breakdown signs.
+They differ in scale:</p>
+<ul>
+<li><code>sensemakr</code> (LPM): coefficient = slope of the
+linear-probability approximation.</li>
+<li><code>apesens</code> (probit APE): average derivative of the probit
+conditional mean.</li>
+</ul>
+<p>Both are on the probability scale, but the LPM coefficient is the
+slope of a linear approximation, while the APE accounts for probit
+curvature. They tend to agree closely except at extreme implied
+confounder strengths where the curvature matters.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="do">## If you have sensemakr installed:</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">library</span>(sensemakr)</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>lpm <span class="ot">&lt;-</span> <span class="fu">lm</span>(Y <span class="sc">~</span> T_ <span class="sc">+</span> X1 <span class="sc">+</span> X2 <span class="sc">+</span> X3 <span class="sc">+</span> X4, <span class="at">data =</span> df)</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>sens <span class="ot">&lt;-</span> <span class="fu">sensemakr</span>(lpm, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>                   <span class="at">benchmark_covariates =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                   <span class="at">kd =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="fu">summary</span>(sens)</span></code></pre></div>
+</div>
+<div id="when-to-use-which-decision-table" class="section level2">
+<h2>When to use which — decision table</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Quick observable benchmark</td>
+<td><code>apesens(fit, &quot;T&quot;, &quot;X1&quot;, mode = &quot;observable&quot;)</code></td>
+</tr>
+<tr class="even">
+<td>Structural equivalence with rho prior</td>
+<td><code>apesens(fit, &quot;T&quot;, &quot;X1&quot;, mode = &quot;structural_range&quot;)</code></td>
+</tr>
+<tr class="odd">
+<td>Grouped bundle as proxy</td>
+<td><code>apesens(fit, &quot;T&quot;, benchmark = list(name = c(&quot;X1&quot;,&quot;X2&quot;)))</code></td>
+</tr>
+<tr class="even">
+<td>Per-X correlation prior</td>
+<td>as above + <code>cor_XU = list(c(X1 = 0.3, X2 = 0.1))</code></td>
+</tr>
+<tr class="odd">
+<td>Multiple distinct confounders</td>
+<td><code>apesens_aggregate(fit, &quot;T&quot;, list(&quot;X1&quot;, &quot;X2&quot;))</code></td>
+</tr>
+<tr class="even">
+<td>Benchmark-free threshold (RV)</td>
+<td><code>apesens_rv(fit, &quot;T&quot;)</code></td>
+</tr>
+<tr class="odd">
+<td>Benchmark-anchored threshold</td>
+<td><code>breakdown_k(&quot;X1&quot;, ...)</code></td>
+</tr>
+<tr class="even">
+<td>Frequentist CI on the implied APE</td>
+<td><code>apesens(..., bootstrap = TRUE)</code></td>
+</tr>
+</tbody>
+</table>
+<p>For robust SEs with a continuous treatment, pass
+<code>vcov_fun = function(f) sandwich::vcovHC(f, type = &quot;HC3&quot;)</code>.
+With clustered data use <code>bootstrap = TRUE</code> together with
+<code>cluster</code>.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>Cinelli, C., &amp; Hazlett, C. (2020). “Making sense of sensitivity:
+Extending omitted variable bias.” <em>Journal of the Royal Statistical
+Society: Series B</em>.</li>
+<li>Chernozhukov, V., Cinelli, C., Newey, W., Sharma, A., &amp;
+Syrgkanis, V. (2022). “Long story short: Omitted variable bias in causal
+machine learning.” NBER Working Paper 30302.</li>
+<li>Wooldridge, J. M. (2010). <em>Econometric Analysis of Cross Section
+and Panel Data</em>, 2e. MIT Press. Chapter 15 (probit/logit).</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

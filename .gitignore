@@ -1,0 +1,31 @@
+# R session and history
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+
+# RStudio
+.Rproj.user/
+*.Rproj
+
+# R CMD check artifacts
+*.Rcheck/
+..Rcheck/
+
+# Built tarballs (sources only in version control)
+*.tar.gz
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor backups
+*~
+*.swp
+*.bak
+
+# Vignette build temp files
+vignettes/*.tmp.*
+
+# Dropbox/Windows transient write artifacts
+*.tmp.*

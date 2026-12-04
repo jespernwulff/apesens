@@ -1,0 +1,110 @@
+# Hand-maintained NAMESPACE for apesens.
+# Functions prefixed with `.` are internal helpers (not exported).
+
+# Core construction / fitting
+export(pseudo_latent_outcome)
+export(pseudo_latent_T)
+export(build_orthogonal_basis)
+export(construct_U)
+export(fit_naive_probit)
+export(fit_augmented_probit)
+
+# APE + delta-method SE
+export(ape_continuous)
+export(ape_continuous_naive)
+export(ape_binary)
+export(ape_binary_naive)
+export(ape_delta_method_se)
+export(achieved_r2)
+
+# Grid sweep + root finder
+export(solve_target_b)
+export(eval_grid_point)
+export(sensitivity_sweep)
+export(worst_case_pointwise)
+
+# Benchmark-anchored queries
+export(benchmark_covariates)
+export(benchmark_sensitivity)
+export(benchmark_worst_case)
+export(print_benchmark_summary)
+
+# Breakdown search
+export(breakdown_k)
+# v0.9.3: zero-crossing and largest feasible multiple of a structural benchmark
+export(structural_multiples)
+
+# Structural-equivalence (with optional cor_XU)
+export(implied_structural_identity_targets)
+export(implied_structural_identity_targets_group)
+export(benchmark_structural_range)
+export(benchmark_structural_range_mc)
+export(mc_outer_envelope)
+export(bootstrap_structural_range)
+export(bootstrap_outer_envelope)
+
+# Deprecated since 0.8.1: iterative version, can diverge
+export(benchmark_structural)
+
+# Plotting
+export(plot_sensitivity_contour)
+# v0.9.2: sensitivity curve on the latent-error correlation axis, and the
+# benchmark-ranges plot (plot method for apesens() results)
+export(plot_sensitivity_curve)
+S3method(plot, apesens_curve)
+S3method(print, apesens_curve)
+S3method(plot, apesens_result)
+
+# v0.9.3: simultaneous sampling interval for a sensitivity range
+export(simultaneous_interval)
+export(apesens_simultaneous)
+S3method(print, apesens_simultaneous)
+
+# Top-level wrapper (recommended user-facing entry point)
+export(apesens)
+S3method(print, apesens_result)
+S3method(summary, apesens_result)
+
+# Multi-confounder aggregation
+export(apesens_aggregate)
+S3method(print, apesens_aggregate_result)
+
+# Robustness Value (benchmark-free; ML-OVB / sensemakr-RV analog)
+export(apesens_rv)
+export(apesens_rv_sim)
+S3method(print, apesens_rv_result)
+
+# Binary T: bivariate probit at a fixed correlation (v0.9.0)
+export(binary_fixed_r)
+export(latent_benchmark_r2)
+
+# Binary-T simulation path (deprecated in v0.9.0)
+export(binary_structural_simulation)
+export(binary_structural_simulation_grouped)
+export(bootstrap_binary_structural_simulation)
+export(bootstrap_binary_structural_simulation_grouped)
+
+# Average Interaction Effect (AIE) of a two-way continuous-continuous
+# interaction, following Radean (2023) / ginteff: aie_glm_2way_cc().
+# apesens_aie(), the benchmark-calibrated what-if range of versions 0.7.0 to
+# 0.9.3, was removed in 1.0.0 with its bootstrap and its methods; the name
+# is kept and stops with a message. See ?apesens_aie.
+export(aie_glm_2way_cc)
+export(apesens_aie)
+
+# Simulation-based sensitivity interval for the AIE. Prior-predictive
+# calibration; see ?apesens_aie_sbi for what its corpus covers.
+export(build_aie_sbi_corpus)
+export(filter_aie_sbi_corpus)
+export(apesens_aie_sbi)
+S3method(print, apesens_aie_sbi_corpus)
+S3method(print, apesens_aie_sbi_result)
+
+# Imports
+importFrom(stats, dnorm, pnorm, qnorm, glm, glm.fit, binomial, vcov,
+           uniroot, var, predict, coef, as.formula, rnorm, quantile, sd,
+           optim, model.matrix, model.frame, model.response,
+           cor, cov, lm)
+importFrom(graphics, contour, points, text, lines, legend)
+importFrom(grDevices, adjustcolor)
+importFrom(utils, txtProgressBar, setTxtProgressBar)

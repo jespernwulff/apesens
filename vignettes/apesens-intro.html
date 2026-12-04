@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Sensitivity Analysis for the APE in Probit Models with apesens</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Sensitivity Analysis for the APE in Probit
+Models with apesens</h1>
+
+
+
+<div id="what-this-package-does" class="section level2">
+<h2>What this package does</h2>
+<p><code>apesens</code> answers the question:</p>
+<blockquote>
+<p><em>“How sensitive is my reported APE (the average partial effect of
+a probit model) to an unobserved confounder?”</em></p>
+</blockquote>
+<p>It’s a conceptual cousin of <code>sensemakr</code> (Cinelli &amp;
+Hazlett 2020), but targeting the <strong>probability-scale</strong> APE
+rather than the latent-index coefficient.</p>
+<p>The package offers <strong>three distinct senses</strong> of “as
+strong as observed control <span class="math inline">\(X_j\)</span>”:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Observable-strength</strong> — assumption-light, the
+sensemakr-style benchmark. Quick and pedantic.</li>
+<li><strong>Strict structural identity</strong> — assumes <span class="math inline">\(X_j \perp U\)</span>, sole confounder,
+linear-additive index. Recovers the structural truth when those
+hold.</li>
+<li><strong>Generalized structural with user-supplied <span class="math inline">\(\mathrm{Cor}(U, X_j)\)</span> prior</strong> —
+<em>recommended for applied use</em>. Takes a prior range, returns an
+APE range.</li>
+</ol>
+<p>Plus a case bootstrap for sampling uncertainty.</p>
+<p>This vignette walks through all of them on a small synthetic example,
+using the functions that <code>apesens()</code> is built from. In
+applied work you would call <code>apesens()</code> itself, which wraps
+these steps and also handles binary treatments and grouped benchmarks;
+see <code>vignette(&quot;apesens-applied-workflow&quot;)</code>.</p>
+</div>
+<div id="setup" class="section level2">
+<h2>Setup</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(apesens)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span></code></pre></div>
+<p>We simulate a small data set (<span class="math inline">\(n =
+2000\)</span>) with one observed control <span class="math inline">\(X_1\)</span> and one omitted confounder <span class="math inline">\(U\)</span>. To make the question concrete, <span class="math inline">\(U\)</span> is constructed to be <em>structurally
+identical</em> to <span class="math inline">\(X_1\)</span> — same
+coefficient on the latent outcome (<span class="math inline">\(\gamma =
+0.7\)</span>), same loading on the treatment (<span class="math inline">\(\pi = 0.7\)</span>), independent draws.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>X1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>U  <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>T_ <span class="ot">&lt;-</span> <span class="fl">0.7</span> <span class="sc">*</span> X1 <span class="sc">+</span> <span class="fl">0.7</span> <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>beta_T   <span class="ot">&lt;-</span> <span class="fl">0.5</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>gamma    <span class="ot">&lt;-</span> <span class="fl">0.7</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>inter    <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.2</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>Y_latent <span class="ot">&lt;-</span> beta_T <span class="sc">*</span> T_ <span class="sc">+</span> inter <span class="sc">+</span> gamma <span class="sc">*</span> X1 <span class="sc">+</span> gamma <span class="sc">*</span> U <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(Y_latent <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>X_design <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="st">`</span><span class="at">(Intercept)</span><span class="st">`</span> <span class="ot">=</span> <span class="dv">1</span>, <span class="at">X1 =</span> X1)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">c</span>(<span class="at">P_Y1 =</span> <span class="fu">mean</span>(Y))</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt;  P_Y1 </span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; 0.465</span></span></code></pre></div>
+<p>The true APE (computable from the DGP) and the naive APE (what the
+researcher would report from a probit on <span class="math inline">\((Y,
+T, X_1)\)</span>, omitting <span class="math inline">\(U\)</span>):</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>naive_fit  <span class="ot">&lt;-</span> <span class="fu">fit_naive_probit</span>(Y, T_, X_design)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>naive_info <span class="ot">&lt;-</span> <span class="fu">ape_delta_method_se</span>(naive_fit, T_, X_design)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>ape_true <span class="ot">&lt;-</span> <span class="fu">ape_continuous</span>(beta_T,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                           <span class="fu">c</span>(<span class="st">`</span><span class="at">(Intercept)</span><span class="st">`</span> <span class="ot">=</span> inter, <span class="at">X1 =</span> gamma),</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>                           gamma, T_, X_design, U)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;True APE:  %.4f</span><span class="sc">\n</span><span class="st">Naive APE: %.4f (SE %.4f, t %.2f)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>            ape_true, naive_info<span class="sc">$</span>ape, naive_info<span class="sc">$</span>se,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>            naive_info<span class="sc">$</span>ape <span class="sc">/</span> naive_info<span class="sc">$</span>se))</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; True APE:  0.1107</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; Naive APE: 0.1696 (SE 0.0062, t 27.32)</span></span></code></pre></div>
+<p>Naive over-estimates the APE because the omitted <span class="math inline">\(U\)</span> biases the probit fit.</p>
+</div>
+<div id="mode-1-observable-strength-benchmark" class="section level2">
+<h2>Mode 1 — observable-strength benchmark</h2>
+<p>The default benchmark anchors at <span class="math inline">\(X_1\)</span>’s <strong>partial <span class="math inline">\(R^2\)</span>s in the naive model</strong>.
+<em>“What APE would result if <span class="math inline">\(U\)</span> had
+the same observable partial <span class="math inline">\(R^2\)</span>s as
+<span class="math inline">\(X_1\)</span>?”</em> — a precise but pedantic
+claim.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>bench   <span class="ot">&lt;-</span> <span class="fu">benchmark_covariates</span>(Y, T_, X_design)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>bs_obs  <span class="ot">&lt;-</span> <span class="fu">benchmark_sensitivity</span>(Y, T_, X_design, naive_fit,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                                 <span class="at">benchmark_table =</span> bench,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                                 <span class="at">benchmarks =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                                 <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>bs_wc   <span class="ot">&lt;-</span> <span class="fu">benchmark_worst_case</span>(bs_obs, <span class="at">naive_ape =</span> naive_info<span class="sc">$</span>ape)</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>bs_wc[, <span class="fu">c</span>(<span class="st">&quot;benchmark&quot;</span>, <span class="st">&quot;kT&quot;</span>, <span class="st">&quot;kY&quot;</span>, <span class="st">&quot;ape&quot;</span>, <span class="st">&quot;se&quot;</span>, <span class="st">&quot;t&quot;</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>          <span class="st">&quot;r2_T_ach&quot;</span>, <span class="st">&quot;r2_Y_ach&quot;</span>)]</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;   benchmark kT kY          ape          se          t  r2_T_ach  r2_Y_ach</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 1        X1  1  1  0.130284182 0.006585268 19.7841870 0.2177576 0.1205532</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 2        X1  2  2  0.077087969 0.007428751 10.3769754 0.4355152 0.2411065</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; 3        X1  3  3 -0.007425459 0.009294686 -0.7988929 0.6532729 0.3616597</span></span></code></pre></div>
+<p>This says: a confounder with the same observable partial <span class="math inline">\(R^2\)</span>s as <span class="math inline">\(X_1\)</span> would imply an adjusted APE of about
+0.13. Twice as strong: about 0.077. Three times: about -0.007.</p>
+<p>The applied user typically wants something different:
+<em>structural</em> equivalence to <span class="math inline">\(X_1\)</span>, not partial-<span class="math inline">\(R^2\)</span> equivalence. We turn to that
+next.</p>
+</div>
+<div id="mode-2-strict-structural-identity-assumes-x_1-perp-u" class="section level2">
+<h2>Mode 2 — strict structural identity (assumes <span class="math inline">\(X_1 \perp U\)</span>)</h2>
+<p>Under three assumptions — (i) <span class="math inline">\(X_1 \perp
+U\)</span>, (ii) <span class="math inline">\(U\)</span> is the sole
+omitted variable, (iii) latent index is linear-additive — we can
+analytically recover the <em>structural</em> coefficient <span class="math inline">\(\gamma_X^{\text{struct}}\)</span> from the
+(attenuated) naive coefficient. In this design, where the benchmark and
+the treatment error have unit variance, the relation is</p>
+<p><span class="math display">\[\widehat\gamma_X^{\text{naive}} =
+\frac{\gamma}{\sqrt{(1 + \pi^2)(1 + \pi^2 + \gamma^2)}}.\]</span></p>
+<p><code>implied_structural_identity_targets()</code> does the inversion
+in general (it standardizes the benchmark and uses the observed residual
+variance of the treatment, both estimated from the sample) and returns
+the implied <span class="math inline">\((R^2_T, R^2_Y)\)</span> for a
+structurally-identical <span class="math inline">\(U\)</span>.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>tgt <span class="ot">&lt;-</span> <span class="fu">implied_structural_identity_targets</span>(<span class="st">&quot;X1&quot;</span>, Y, T_, X_design,</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                                            <span class="at">naive_fit =</span> naive_fit,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                                            <span class="at">cor_XU =</span> <span class="dv">0</span>, <span class="at">k =</span> <span class="dv">1</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">pi_recovered     =</span> tgt<span class="sc">$</span>pi,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">gamma_struct     =</span> tgt<span class="sc">$</span>gamma_struct,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  <span class="at">gamma_hat_naive  =</span> tgt<span class="sc">$</span>gamma_hat_naive,</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  <span class="at">R2_T_target      =</span> tgt<span class="sc">$</span>r2_T,</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  <span class="at">R2_Y_target      =</span> tgt<span class="sc">$</span>r2_Y</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt;   pi_recovered gamma_struct gamma_hat_naive R2_T_target R2_Y_target</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; 1    0.6385555    0.6666667       0.4277388   0.2783762   0.2428382</span></span></code></pre></div>
+<p>The procedure recovers <span class="math inline">\(\gamma_{\text{struct}} \approx\)</span> 0.67 (true
+value 0.7) from <span class="math inline">\(\widehat\gamma_X^{\text{naive}} \approx\)</span>
+0.43 — the un-attenuation. Querying the sensitivity machinery at the
+implied <span class="math inline">\((R^2_T, R^2_Y)\)</span>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>sw <span class="ot">&lt;-</span> <span class="fu">sensitivity_sweep</span>(Y, T_, X_design, naive_fit,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                        <span class="at">r2_T_grid     =</span> <span class="fu">c</span>(tgt<span class="sc">$</span>r2_T),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                        <span class="at">r2_Y_ach_grid =</span> <span class="fu">c</span>(tgt<span class="sc">$</span>r2_Y),</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                        <span class="at">signs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>)))</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>ape_mode2 <span class="ot">&lt;-</span> sw<span class="sc">$</span>ape[<span class="dv">1</span>]</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Mode 2 recovery: %.4f  (truth %.4f, error %+.1f%%)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>            ape_mode2, ape_true,</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>            <span class="dv">100</span> <span class="sc">*</span> (ape_mode2 <span class="sc">-</span> ape_true) <span class="sc">/</span> ape_true))</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; Mode 2 recovery: 0.1039  (truth 0.1107, error -6.1%)</span></span></code></pre></div>
+<p>The naive estimate is off by +53%; the recovered one by -6%. What
+remains is sampling error: the benchmark’s two loadings are estimated
+from this sample of <span class="math inline">\(n = 2000\)</span>, and
+the implied APE inherits their error. (The evaluation itself is exact;
+the default engine involves no simulation.)</p>
+<p><strong>Caveat.</strong> The <span class="math inline">\(X_1 \perp
+U\)</span> assumption is brittle: if <span class="math inline">\(X_1\)</span> and <span class="math inline">\(U\)</span> are correlated, the recovered loadings
+are biased. In real applications you usually pick <span class="math inline">\(X_1\)</span> as a control <em>because</em> it
+correlates with potential confounders, so <span class="math inline">\(X_1 \perp U\)</span> is often exactly wrong. Mode
+3 below handles this.</p>
+</div>
+<div id="mode-3-generalized-structural-with-mathrmcoru-x_1-prior-recommended" class="section level2">
+<h2>Mode 3 — generalized structural with <span class="math inline">\(\mathrm{Cor}(U, X_1)\)</span> prior
+(recommended)</h2>
+<p>You supply a <em>range</em> for <span class="math inline">\(\mathrm{Cor}(U, X_1)\)</span>. The function
+returns the implied APE for each value in the grid. If your prior range
+covers the true correlation, the implied APE range covers the truth up
+to sampling error.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>br <span class="ot">&lt;-</span> <span class="fu">benchmark_structural_range</span>(Y, T_, X_design, naive_fit,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                                  <span class="at">benchmarks =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                                  <span class="at">cor_XU_grid =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>),</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                                  <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>br_ts <span class="ot">&lt;-</span> br[br<span class="sc">$</span>s_T <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> br<span class="sc">$</span>s_Y <span class="sc">==</span> <span class="dv">1</span>, ]</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>br_ts[, <span class="fu">c</span>(<span class="st">&quot;cor_XU&quot;</span>, <span class="st">&quot;r2_T_target&quot;</span>, <span class="st">&quot;r2_Y_target&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>          <span class="st">&quot;gamma_struct&quot;</span>, <span class="st">&quot;ape&quot;</span>, <span class="st">&quot;se&quot;</span>)]</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;    cor_XU r2_T_target r2_Y_target gamma_struct       ape          se</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt; 1     0.0   0.2783762   0.2428382    0.6666667 0.1039385 0.006961662</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt; 5     0.1   0.2277623   0.1856636    0.5460952 0.1193890 0.006730134</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; 9     0.2   0.1855841   0.1434467    0.4628170 0.1307975 0.006578840</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; 13    0.3   0.1498949   0.1109967    0.4017411 0.1395666 0.006474744</span></span></code></pre></div>
+<p>The implied APE range under <span class="math inline">\(\mathrm{Cor}(U, X_1) \in [0, 0.3]\)</span>:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Mode 3 range: [%.4f, %.4f]  (truth %.4f)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>            <span class="fu">min</span>(br_ts<span class="sc">$</span>ape), <span class="fu">max</span>(br_ts<span class="sc">$</span>ape), ape_true))</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; Mode 3 range: [0.1039, 0.1396]  (truth 0.1107)</span></span></code></pre></div>
+<p>Honest interpretation: <em>under the assumption that the true <span class="math inline">\(\mathrm{Cor}(U, X_1)\)</span> is in <span class="math inline">\([0, 0.3]\)</span> and <span class="math inline">\(U\)</span> is structurally identical to <span class="math inline">\(X_1\)</span>, the adjusted APE lies in that
+range.</em> In this sample the truth lies in the range (the true
+correlation is 0, the lower end of the prior).</p>
+</div>
+<div id="the-earlier-construction-engine-and-its-seed" class="section level2">
+<h2>The earlier construction engine and its seed</h2>
+<p>The results above come from the default engine, which evaluates the
+implied APE in closed form and involves no random numbers. The package
+also keeps its earlier engine, which constructs a synthetic confounder
+with a random component <span class="math inline">\(z_0\)</span> and
+refits the probit. <code>benchmark_structural_range_mc()</code> always
+uses that engine and averages over construction seeds; it shows how much
+the earlier engine’s answer depends on the seed.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>mc <span class="ot">&lt;-</span> <span class="fu">benchmark_structural_range_mc</span>(Y, T_, X_design, naive_fit,</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                                     <span class="at">benchmarks =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>                                     <span class="at">cor_XU_grid =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>                                     <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>),</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>                                     <span class="at">n_seeds =</span> <span class="dv">15</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>mc_ts <span class="ot">&lt;-</span> mc[mc<span class="sc">$</span>s_T <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> mc<span class="sc">$</span>s_Y <span class="sc">==</span> <span class="dv">1</span>, ]</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>mc_ts[, <span class="fu">c</span>(<span class="st">&quot;cor_XU&quot;</span>, <span class="st">&quot;n_seeds_ok&quot;</span>, <span class="st">&quot;ape_mean&quot;</span>, <span class="st">&quot;ape_sd&quot;</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>          <span class="st">&quot;ape_lo&quot;</span>, <span class="st">&quot;ape_hi&quot;</span>)]</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;    cor_XU n_seeds_ok  ape_mean      ape_sd     ape_lo    ape_hi</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; 4     0.1         15 0.1189766 0.001633383 0.11577756 0.1211280</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; 8     0.2         15 0.1305893 0.001401308 0.12786756 0.1324950</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; 12    0.3         15 0.1394781 0.001211135 0.13715252 0.1411822</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; 16    0.0         15 0.1031871 0.001936470 0.09936151 0.1056311</span></span></code></pre></div>
+<p>The per-cell SD over seeds is small compared with the standard
+errors. <strong>This is a diagnostic of the construction engine, not a
+sample-distribution CI.</strong></p>
+</div>
+<div id="honest-ci-case-bootstrap-over-the-data" class="section level2">
+<h2>Honest CI — case bootstrap over the data</h2>
+<p>For the “where would the APE land if I re-collected the data?”
+question, use <code>bootstrap_structural_range()</code>. (About a minute
+for 200 resamples at this sample size; this vignette uses a tiny <span class="math inline">\(n_{\text{boot}} = 30\)</span> just to demonstrate
+the API.)</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>boot_agg <span class="ot">&lt;-</span> <span class="fu">bootstrap_structural_range</span>(Y, T_, X_design,</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>                                       <span class="at">benchmarks =</span> <span class="st">&quot;X1&quot;</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>                                       <span class="at">cor_XU_grid =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>                                       <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>                                       <span class="at">n_boot =</span> <span class="dv">30</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>                                       <span class="at">construction_seed =</span> <span class="dv">1</span><span class="dt">L</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>                                       <span class="at">progress =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>boot_ts <span class="ot">&lt;-</span> boot_agg[boot_agg<span class="sc">$</span>s_T <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;</span> boot_agg<span class="sc">$</span>s_Y <span class="sc">==</span> <span class="dv">1</span>, ]</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>boot_ts[, <span class="fu">c</span>(<span class="st">&quot;cor_XU&quot;</span>, <span class="st">&quot;n_boot_ok&quot;</span>, <span class="st">&quot;ape_mean&quot;</span>, <span class="st">&quot;ape_sd&quot;</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>            <span class="st">&quot;ape_lo&quot;</span>, <span class="st">&quot;ape_hi&quot;</span>)]</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt;    cor_XU n_boot_ok  ape_mean      ape_sd    ape_lo    ape_hi</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; 4     0.0        30 0.1047920 0.011163466 0.0883127 0.1267500</span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt; 8     0.1        30 0.1200442 0.009659592 0.1050123 0.1400029</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; 12    0.2        30 0.1313179 0.008654692 0.1177343 0.1495888</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt; 16    0.3        30 0.1399911 0.007943216 0.1275616 0.1568496</span></span></code></pre></div>
+<p>These per-cell SDs are data-sampling variability. They are larger
+than the delta-method SEs in the Mode 3 table, because every resample
+also re-estimates the benchmark’s strength, which the delta-method SE
+holds fixed.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>env <span class="ot">&lt;-</span> <span class="fu">bootstrap_outer_envelope</span>(boot_agg, <span class="at">sign_filter =</span> <span class="fu">c</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Bootstrap envelope: [%.4f, %.4f]  (truth %.4f, covers: %s)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>            env<span class="sc">$</span>ape_envelope_lo, env<span class="sc">$</span>ape_envelope_hi, ape_true,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>            <span class="fu">ifelse</span>(ape_true <span class="sc">&gt;=</span> env<span class="sc">$</span>ape_envelope_lo <span class="sc">&amp;</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>                   ape_true <span class="sc">&lt;=</span> env<span class="sc">$</span>ape_envelope_hi, <span class="st">&quot;yes&quot;</span>, <span class="st">&quot;no&quot;</span>)))</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; Bootstrap envelope: [0.0883, 0.1568]  (truth 0.1107, covers: yes)</span></span></code></pre></div>
+<p>For real reporting, use <code>n_boot = 200</code> or more.</p>
+</div>
+<div id="breakdown-analysis" class="section level2">
+<h2>Breakdown analysis</h2>
+<p>The smallest multiplier <span class="math inline">\(k\)</span> that
+would erase the result entirely. Observable-strength interpretation:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>bk_zero <span class="ot">&lt;-</span> <span class="fu">breakdown_k</span>(<span class="st">&quot;X1&quot;</span>, Y, T_, X_design, naive_fit,</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                       <span class="at">criterion =</span> <span class="st">&quot;zero&quot;</span>, <span class="at">k_max =</span> <span class="dv">10</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>bk_sig  <span class="ot">&lt;-</span> <span class="fu">breakdown_k</span>(<span class="st">&quot;X1&quot;</span>, Y, T_, X_design, naive_fit,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                       <span class="at">criterion =</span> <span class="st">&quot;signif&quot;</span>, <span class="at">k_max =</span> <span class="dv">10</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Smallest k to drive APE to zero:    %.2f</span><span class="sc">\n</span><span class="st">&quot;</span>, bk_zero<span class="sc">$</span>k))</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt; Smallest k to drive APE to zero:    2.93</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Smallest k to lose significance:    %.2f</span><span class="sc">\n</span><span class="st">&quot;</span>, bk_sig<span class="sc">$</span>k))</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; Smallest k to lose significance:    2.76</span></span></code></pre></div>
+</div>
+<div id="summary-which-mode-to-use-when" class="section level2">
+<h2>Summary — which mode to use when</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Want to know…</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Quick sensemakr-style benchmark</td>
+<td><code>benchmark_sensitivity()</code></td>
+</tr>
+<tr class="even">
+<td>Strict structural under <span class="math inline">\(X_1 \perp
+U\)</span></td>
+<td><code>implied_structural_identity_targets() + sensitivity_sweep()</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Honest range under <span class="math inline">\(\mathrm{Cor}(U, X_1) \in\)</span>
+prior</strong></td>
+<td><strong><code>benchmark_structural_range()</code></strong></td>
+</tr>
+<tr class="even">
+<td>Seed dependence of the earlier construction engine</td>
+<td><code>benchmark_structural_range_mc()</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Sample-distribution-aware CI</strong></td>
+<td><strong><code>bootstrap_structural_range()</code></strong></td>
+</tr>
+<tr class="even">
+<td>Smallest <span class="math inline">\(k\)</span> to erase result</td>
+<td><code>breakdown_k()</code></td>
+</tr>
+<tr class="odd">
+<td>Contour plot with benchmark overlay</td>
+<td><code>plot_sensitivity_contour()</code></td>
+</tr>
+</tbody>
+</table>
+<p>For robust standard errors, most functions above take a
+<code>vcov_fun</code> argument for the covariance of the probit
+coefficients (for example <code>sandwich::vcovHC</code>). With clustered
+data use the bootstrap with <code>cluster</code>.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>Cinelli, C., &amp; Hazlett, C. (2020). Making sense of sensitivity.
+<em>JRSS B</em> 82(1), 39–67.</li>
+<li>Wooldridge, J. M. (2010). <em>Econometric Analysis of Cross Section
+and Panel Data</em> (2nd ed.). MIT Press.</li>
+</ul>
+<p>The derivations behind the three modes are in the paper that
+accompanies the package (in preparation).</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

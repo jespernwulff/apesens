@@ -1,0 +1,14 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.gitignore$
+^vignettes/build_vignette\.R.*$
+^.*\.tmp\..*$
+^vignettes/patch_mathjax\.R$
+^vignettes/.*\.html$
+^vignettes/.*\.md$
+^README\.Rmd$
+^cran-comments\.md$
+^\.github$
+^LICENSE\.md$
+^inst/investigations$
