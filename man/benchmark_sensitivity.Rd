@@ -46,7 +46,7 @@ print_benchmark_summary(bench_wc, naive_ape, naive_se, alpha = 0.05)
   \item{cap_r2}{Cap on k * R^2_bench.}
   \item{vcov_fun}{Covariance-estimator function.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -55,7 +55,7 @@ print_benchmark_summary(bench_wc, naive_ape, naive_se, alpha = 0.05)
     between the engines is a diagnostic of the conditional-Gaussianity
     assumption). For a binary treatment \code{"closed_form"} evaluates
     each coordinate with the fixed-correlation bivariate probit of
-    \code{\link{binary_fixed_r}} (since 0.9.0).}
+    \code{\link{binary_fixed_r}}.}
   \item{verbose}{Progress messages.}
   \item{bench_sens}{Output of \code{benchmark_sensitivity}.}
   \item{naive_ape, naive_se}{Naive APE point and SE for reference.}

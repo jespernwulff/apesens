@@ -22,9 +22,8 @@
   \itemize{
     \item Continuous T: closed-form algebraic inversion.
     \item Binary T: closed-form pi from probit-of-T-on-X plus
-      simulation-based gamma and beta_T recovery via optim(). This is
-      the inversion \code{\link{apesens}} used for binary treatments
-      before version 0.9.0. \code{apesens} no longer uses it: it anchors
+      simulation-based gamma and beta_T recovery via optim().
+      \code{\link{apesens}} does not use this inversion: it anchors
       a binary treatment at the benchmark's latent partial \eqn{R^2}s
       (\code{\link{latent_benchmark_r2}}) and evaluates with
       \code{\link{binary_fixed_r}}. The binary inversion remains for
@@ -32,7 +31,7 @@
       directly on a binary treatment, and for the deprecated
       \code{\link{binary_structural_simulation}}; its simulation step
       treats the benchmark as standard normal. A call on a binary
-      treatment gives a warning that says so (versions after 0.9.3).
+      treatment gives a warning that says so.
   }
 
   \strong{What is identified.} The procedure identifies the
@@ -65,8 +64,7 @@ implied_structural_identity_targets(benchmark_name, Y, T_vec, X_design,
   \item{cor_XU}{User's prior on Cor(U, X_j). Default 0
     (strict X-independent case).}
   \item{k}{Strength multiplier (k=1 = structurally identical to X_j). For a
-    continuous treatment the loadings are recovered under this \code{k}
-    (v0.9.3).}
+    continuous treatment the loadings are recovered under this \code{k}.}
   \item{gamma_max}{Bound on the benchmark's structural outcome loading. \code{NULL}
     (default): no bound for a continuous treatment, whose inversion is a closed form
     with feasibility condition \eqn{R^2_Y < 1}; 20 for the root-finder of the binary
@@ -76,23 +74,21 @@ implied_structural_identity_targets(benchmark_name, Y, T_vec, X_design,
   \item{...}{Additional arguments passed to the underlying inversion
     (e.g., \code{n_sim} for binary T).}
 }
-\section{v0.8.0 corrections (important)}{
-Two hidden unit-scale assumptions were removed (see NEWS). (1) The
-benchmark is
-now residualized on the other controls and standardized internally;
+\section{Units and scaling}{
+(1) The benchmark is
+residualized on the other controls and standardized internally;
 the returned \code{pi} and \code{gamma_struct} are loadings per SD of
 the residualized benchmark, and results are invariant to the
 benchmark's units. (2) For continuous treatments the structural
 T-equation error variance is identified from the observed
 \code{Var(T | X)} rather than assumed equal to 1; the return value
-gains \code{s_x}, \code{w2} (observed \code{Var(T | X)}) and
-\code{s2} (implied \code{Var(T | X, U)}), and a new status
+has \code{s_x}, \code{w2} (observed \code{Var(T | X)}) and
+\code{s2} (implied \code{Var(T | X, U)}), and the status
 \code{"t_residual_infeasible"} flags hypotheses inconsistent with
-the data. Pre-v0.8.0 output was correct only when the benchmark had
-unit conditional variance and \code{Var(T | X, U) = 1}.
+the data.
 }
 
-\section{Inversion under k (v0.9.3, continuous treatment)}{
+\section{Inversion under k (continuous treatment)}{
 The hypothesis is \eqn{(\pi_U, \gamma_U) = k(\pi, \gamma)}, with
 \eqn{(\pi, \gamma)} the benchmark's own loadings per SD in the same full
 model. With \eqn{p}, \eqn{g} its coefficients per SD in the treatment
@@ -102,10 +98,7 @@ regression and the naive probit, and \eqn{w^2} the observed
   v = (1-\rho^2)(1 - R^2_T),\quad A = (1 + k\rho)(1 - R^2_T),}
 \deqn{\gamma = \mathrm{sign}(A)\, g / \sqrt{A^2 - k^2 v g^2},\quad
   R^2_Y = k^2\gamma^2 v / (1 + k^2\gamma^2 v).}
-At \eqn{k = 1} this is the earlier inversion. Up to 0.9.2 the \eqn{k = 1}
-loadings were scaled by \eqn{k} with the treatment-error variance held
-fixed, which does not return the true effect when the omitted variable is
-\eqn{k} times the benchmark. Statuses: \code{"k_rho_singular"}
+Statuses: \code{"k_rho_singular"}
 (\eqn{1 + k\rho = 0}), \code{"t_residual_infeasible"} (\eqn{R^2_T \ge 1}),
 \code{"ceiling_exceeded"} (no finite real outcome loading). The returned
 \code{pi} and \code{gamma_struct} are the benchmark's loadings under

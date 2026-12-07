@@ -32,7 +32,7 @@ apesens_rv(fit, treatment,
 }
 \arguments{
   \item{fit}{A fitted \code{glm} probit object. Continuous and binary
-    treatments are both supported. For binary T (since 0.9.0) each point
+    treatments are both supported. For binary T each point
     of the diagonal is evaluated by the fixed-correlation bivariate probit
     of \code{\link{binary_fixed_r}}.}
   \item{treatment}{Character. Name of the treatment variable in
@@ -48,7 +48,7 @@ apesens_rv(fit, treatment,
   \item{n_grid}{Integer. Number of grid points for the initial search.
     Bisection refines the breakdown between bracketing grid points.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -71,9 +71,7 @@ apesens_rv(fit, treatment,
       to zero, or \code{NA} if not reached within \code{cap_r2}.
     \item \code{rv_qa}: smallest \eqn{r} that makes the result no
       longer significant at \code{alpha}. \code{0} when the naive
-      estimate is already insignificant at \code{alpha} (versions up to
-      0.9.3 returned the first grid value, 0.001, for a continuous
-      treatment). \code{NA} if significance is not lost within
+      estimate is already insignificant at \code{alpha}. \code{NA} if significance is not lost within
       \code{cap_r2}.
     \item \code{alpha}, \code{cap_r2}: settings.
     \item \code{naive_ape}, \code{naive_se}, \code{naive_t}: the
@@ -96,7 +94,7 @@ apesens_rv(fit, treatment,
       \eqn{(R^2_T, R^2_Y)} pairs that could also bring the APE to
       zero. For those, use \code{\link{sensitivity_sweep}} on the full
       plane.
-    \item For binary \eqn{T} (since 0.9.0) the robustness values are found
+    \item For binary \eqn{T} the robustness values are found
       by root-finding on the worst-case branch of the fixed-correlation
       bivariate probit, and the result has
       \code{method = "biprobit_fixed_r"}. Its partial \eqn{R^2}s are on the

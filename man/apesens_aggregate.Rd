@@ -45,10 +45,9 @@ apesens_aggregate(fit, treatment, confounder_list,
   \item{k}{Numeric vector of strength multipliers applied to every
     confounder's recovered structural strength. The strengths are
     recovered at \eqn{k = 1} and then scaled, with the implied
-    treatment-error variance held at its \eqn{k = 1} value. This is the
-    rule \code{\link{apesens}} used up to version 0.9.2; this function
-    has not been converted to the inversion under \eqn{k} of version
-    0.9.3. At multiples other than \eqn{k = 1} its results therefore
+    treatment-error variance held at its \eqn{k = 1} value. This is not
+    the inversion under \eqn{k} that \code{\link{apesens}} uses. At
+    multiples other than \eqn{k = 1} its results therefore
     differ from \code{apesens(mode = "structural_range")} even for a
     single confounder, and it can return a value at a multiple that
     \code{apesens} reports as infeasible.}
@@ -67,7 +66,7 @@ apesens_aggregate(fit, treatment, confounder_list,
     \code{"observable"}; see \code{\link{apesens}}. Applies to any
     grouped element of \code{confounder_list}.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated

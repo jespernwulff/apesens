@@ -52,7 +52,7 @@ worst_case_pointwise(sens_table, naive_ape)
     effect on the results of the closed-form engine.}
   \item{vcov_fun}{Covariance-estimator function (see \code{\link{apesens}}).}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -61,7 +61,7 @@ worst_case_pointwise(sens_table, naive_ape)
     between the engines is a diagnostic of the conditional-Gaussianity
     assumption). For a binary treatment \code{"closed_form"} evaluates
     each coordinate with the fixed-correlation bivariate probit of
-    \code{\link{binary_fixed_r}} (since 0.9.0).}
+    \code{\link{binary_fixed_r}}.}
   \item{verbose}{Progress messages.}
   \item{basis}{An orthogonal basis returned by
     \code{build_orthogonal_basis}.}
@@ -76,7 +76,7 @@ worst_case_pointwise(sens_table, naive_ape)
 \value{
   \code{sensitivity_sweep}: data frame with one row per
   (a, b_star, sign) cell. Columns: APE, SE, t, achieved R^2s, convergence
-  flag, and (v0.9.3) \code{se_coef} and \code{se_full}, the coefficient-only
+  flag, and \code{se_coef} and \code{se_full}, the coefficient-only
   and the full standard error (see \code{\link{apesens}}). Under the
   closed-form engine \code{b_target} is \code{NA} and the achieved
   \eqn{R^2} columns repeat the coordinate.

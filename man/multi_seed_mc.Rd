@@ -20,7 +20,7 @@
       uses was replaced in \code{\link{apesens}}.
     \item \code{mc_outer_envelope}: collapses a multi-seed aggregate over
       the cor_XU grid into a single envelope per (benchmark, k).
-    \item \code{benchmark_structural} [DEPRECATED as of v0.8.1]:
+    \item \code{benchmark_structural} [DEPRECATED]:
       iterative fixed-point attempt at structural-equivalence
       sensitivity. Empirically diverges in regimes where the
       constructed U becomes near-collinear with X in the augmented

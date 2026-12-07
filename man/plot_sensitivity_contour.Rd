@@ -25,8 +25,7 @@ plot_sensitivity_contour(wc_grid, bench_table = NULL,
   \item{wc_grid}{Output of \code{\link{worst_case_pointwise}} on a grid
     sweep. The sweep itself (output of \code{\link{sensitivity_sweep}},
     one row per grid point and sign pair) is also accepted and is reduced
-    to its worst case toward zero first; versions up to 0.9.3 plotted the
-    first sign pair of each grid point in that case. Needs the columns
+    to its worst case toward zero first. Needs the columns
     \code{a}, \code{b_star}, \code{ape} and \code{t}.}
   \item{bench_table}{Optional. Output of \code{\link{benchmark_covariates}}
     -- the dots overlaid as benchmark points.}

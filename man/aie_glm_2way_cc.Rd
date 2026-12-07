@@ -7,7 +7,7 @@ Computes the Average Interaction Effect (AIE) for a two-way
 continuous-continuous interaction in a fitted GLM (probit, logit, or
 linear), using the analytic engine of Radean (2023) (Stata
 \code{ginteff}). In a check made during development, on a probit fit
-and with one common step for both variables (the default up to 0.9.3),
+and with one common step for both variables (\code{h} given as one number),
 the estimate and its standard error were identical to those of an R
 implementation of \code{ginteff}; that check is not among the package's
 tests.
@@ -25,11 +25,10 @@ aie_glm_2way_cc(fit, var1, var2, h = NULL, vcov_fun = stats::vcov,
     (default) uses one step per variable, \code{0.01 * sd(var1)} and
     \code{0.01 * sd(var2)}. One number is a common step for both
     variables; two numbers are the steps for \code{var1} and
-    \code{var2}. Versions up to 0.9.3 used the common step
-    \code{0.01 * max(sd(var1), sd(var2))}, which is far too large for
+    \code{var2}. A common step such as
+    \code{0.01 * max(sd(var1), sd(var2))} is far too large for
     the variable with the smaller scale when the two standard deviations
-    differ by a factor of 100 or more (see \code{NEWS}); pass that number
-    to reproduce an earlier result.}
+    differ by a factor of 100 or more.}
   \item{vcov_fun}{A function returning a covariance matrix; defaults to
     \code{stats::vcov}.}
   \item{data}{Optional data frame on which to evaluate the interaction.
@@ -46,10 +45,7 @@ gradient.
 The effect is evaluated with the terms of the fit. Bases that depend on
 the data (\code{poly()}, \code{splines::ns()}, \code{scale()}) are
 those of the fit, also when the fit used \code{subset} or dropped rows
-with missing values. Versions up to 0.9.3 rebuilt such a basis on the
-rows at hand, which gave a different basis, and a wrong AIE without any
-message, whenever the fit had not used every row of its data (see
-\code{NEWS}).
+with missing values.
 
 Fits with prior weights, with an offset, or of class \code{svyglm} are
 refused: the average would leave the weights or the offset out. When

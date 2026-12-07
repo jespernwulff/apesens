@@ -25,8 +25,7 @@ apesens_simultaneous(result, boot, alpha = NULL, branch = NULL)
   the default is the level of the bootstrap result.}
 \item{result}{A full-sample \code{\link{apesens}} result
   (\code{mode = "structural_range"} or \code{"observable"}). With
-  \code{c(kT, kY)} pairs in \code{k} every pair is a multiple of its own
-  (versions up to 0.9.3 kept one pair per \code{kT}).}
+  \code{c(kT, kY)} pairs in \code{k} every pair is a multiple of its own.}
 \item{boot}{The same call with \code{bootstrap = TRUE}.}
 \item{branch}{\code{"toward_zero"}: the candidates are the cells on the sign
   product that moves the estimate toward zero (default for a continuous

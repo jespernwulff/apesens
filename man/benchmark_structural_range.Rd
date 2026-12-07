@@ -14,14 +14,14 @@
   interface: an APE range conditional on a prior
   belief about how correlated the omitted confounder is with the benchmark.
 
-  For binary T, use \code{\link{apesens}} (since 0.9.0 it evaluates binary
-  treatments with \code{\link{binary_fixed_r}}). Called directly on a
+  For binary T, use \code{\link{apesens}}, which evaluates binary
+  treatments with \code{\link{binary_fixed_r}}. Called directly on a
   binary T, this function evaluates each coordinate with the same
   fixed-correlation bivariate probit, at targets from the simulation-based
   structural inversion, whose simulation step treats the benchmark as
   standard normal; grouped
   benchmarks are rejected for binary T. Such a call gives a warning
-  that says so (versions after 0.9.3).
+  that says so.
 }
 \usage{
 benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
@@ -57,12 +57,12 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
   \item{cor_XU_grid}{Numeric vector. User-supplied prior range for
     Cor(U, X_j).}
   \item{k}{Strength multipliers, applied to both legs. The benchmark's
-    loadings are recovered under each \code{k} (v0.9.3); infeasible cells
+    loadings are recovered under each \code{k}; infeasible cells
     get \code{NA} and a \code{status}.}
   \item{signs}{List of c(s_T, s_Y) sign pairs.}
   \item{seed}{Seed for the orthogonal-basis construction.}
   \item{cap_r2}{Upper bound on partial-R^2 targets. Not applied to an exact
-    structural solution under the closed-form engine (v0.9.3).}
+    structural solution under the closed-form engine.}
   \item{vcov_fun}{Function mapping a glm fit to a covariance matrix.}
   \item{gamma_max}{Bound on the benchmark's structural outcome loading. \code{NULL}
     (default): no bound for a continuous treatment, whose inversion is a closed form
@@ -75,7 +75,7 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
     the observable joint \eqn{R^2}s directly (equivalent to grouped
     Mode 1). Ignored for single-variable benchmarks.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -84,7 +84,7 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
     between the engines is a diagnostic of the conditional-Gaussianity
     assumption). For a binary treatment \code{"closed_form"} evaluates
     each coordinate with the fixed-correlation bivariate probit of
-    \code{\link{binary_fixed_r}} (since 0.9.0).}
+    \code{\link{binary_fixed_r}}.}
   \item{verbose}{Progress messages.}
 }
 \value{

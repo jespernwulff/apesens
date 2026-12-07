@@ -10,7 +10,7 @@
 
   Auto-detects continuous vs binary treatment. For a continuous treatment
   the implied APE is evaluated in closed form from the naive fit (or by the
-  constructive engine). For a binary treatment (since 0.9.0) it is evaluated
+  constructive engine). For a binary treatment it is evaluated
   by a recursive bivariate probit with the latent error correlation fixed at
   the value implied by the coordinate; see \code{\link{binary_fixed_r}}.
 }
@@ -43,7 +43,7 @@ apesens(fit, treatment, benchmark,
     vectors (grouped benchmarks, sensemakr style; one row per list element
     using joint partial R^2 of the group).
     \code{mode = "structural_range"} with grouped benchmarks is supported
-    for continuous T (v0.5.0+) via
+    for continuous T via
     \code{\link{implied_structural_identity_targets_group}}.
     \code{mode = "structural_strict"} is single-variable only for continuous
     T. For binary T a single group is supported in every mode.}
@@ -90,7 +90,8 @@ apesens(fit, treatment, benchmark,
     variable must be given as a vector, not as a formula:
     \code{function(f) sandwich::vcovCL(f, cluster = df$id)}. With clustered
     data the analytic standard error is only partly cluster-robust (the
-    terms added in 0.9.3 treat observations as independent); prefer
+    terms for the residual treatment variance and for the average over the
+    regressors treat observations as independent); prefer
     \code{bootstrap = TRUE} with \code{cluster}. For a binary treatment
     \code{vcov_fun} enters the naive standard error only.}
   \item{cluster}{Optional vector of cluster IDs (length n). With
@@ -100,8 +101,8 @@ apesens(fit, treatment, benchmark,
     without a bootstrap it is not used (a warning says so).}
   \item{construction_seed}{Integer seed for the orthogonal-basis construction
     (continuous T); not used for binary T.}
-  \item{cap_r2}{Cap on the partial-R-squared targets (default 0.95). Since
-    0.9.3 it is not applied to an exact structural solution under the
+  \item{cap_r2}{Cap on the partial-R-squared targets (default 0.95). It
+    is not applied to an exact structural solution under the
     closed-form engine, which is evaluated at its own coordinate.}
   \item{group_interpretation}{For grouped structural-equivalence
     (continuous T): \code{"structural"} (default) or
@@ -115,7 +116,7 @@ apesens(fit, treatment, benchmark,
     is installed. Set \code{FALSE} for quiet runs. Ignored when
     \code{bootstrap = FALSE}.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -142,21 +143,20 @@ apesens(fit, treatment, benchmark,
   prior grid.
 
   Has a custom \code{print} method that displays the envelope as a
-  human-readable table, and (since 0.9.2) a \code{plot} method,
+  human-readable table, and a \code{plot} method,
   \code{\link{plot.apesens_result}}.
 
-  Since 0.9.3 the per-cell table of \code{mode = "structural_range"} also
+  The per-cell table of \code{mode = "structural_range"} also
   has \code{root} (label of the solution within its sign branch),
   \code{own_branch} (whether the sign branch is the hypothesis itself) and
   both standard errors, \code{se_coef} and \code{se_full} (continuous
   treatments; a binary-treatment table has \code{se} only).
 }
-\section{Structural multiples (v0.9.3)}{
+\section{Structural multiples}{
   "An omitted variable \eqn{k} times as strong as the benchmark" compares
   coefficients in the same full model. The structural modes therefore
   recover the benchmark's own loadings under the proposed \eqn{k}
-  (inversion under \eqn{k}); up to 0.9.2 they were recovered under
-  \eqn{k = 1} and scaled. Results at \eqn{k = 1} are unchanged.
+  (inversion under \eqn{k}).
 
   A multiple is not always feasible: beyond some \eqn{k} the implied
   outcome-side or treatment-side partial \eqn{R^2} would reach one. Such
@@ -181,18 +181,18 @@ apesens(fit, treatment, benchmark,
   \eqn{k > 1} a sign product can have several solutions, all of which enter
   the range (\code{root}).
 }
-\section{Standard errors (v0.9.3)}{
+\section{Standard errors}{
   Analytic standard errors target the population effect: besides the probit
   coefficients they account for the estimated residual treatment variance
   and for the average over the sample's regressors. \code{se_coef} is the
-  earlier coefficient-only standard error and \code{se_full} the full one;
+  coefficient-only standard error and \code{se_full} the full one;
   \code{se} is the full one unless \code{options(apesens.se =
   "coefficient")} (\code{options(apesens.se_binary = ...)} for binary
   treatments). A standard error at a benchmark multiple holds the estimated
   benchmark fixed; use \code{bootstrap = TRUE}, and
   \code{\link{apesens_simultaneous}} for a range.
 }
-\section{Binary treatments (v0.9.0)}{
+\section{Binary treatments}{
   For a binary treatment every \code{mode} uses one anchoring and one
   evaluator. The coordinate at multiple \eqn{k} is \eqn{k} times the
   benchmark's latent partial \eqn{R^2}s (\code{\link{latent_benchmark_r2}}),
@@ -206,8 +206,7 @@ apesens(fit, treatment, benchmark,
   reaches one is reported as inadmissible (\code{NA}), not truncated.
   At a latent correlation very close to one the likelihood may have no
   maximum the optimizer can reach; such a cell has status
-  \code{"optim_stalled"} and no value (up to 0.9.3 it showed the naive APE
-  with status \code{"ok"}). The envelope's \code{status} lists every status
+  \code{"optim_stalled"} and no value. The envelope's \code{status} lists every status
   of the row's cells, and \code{ape_wc} is \code{NA} when the toward-zero
   cell has no value.
   \code{cluster} gives cluster-robust standard errors, and with
@@ -221,10 +220,10 @@ apesens(fit, treatment, benchmark,
   \eqn{R^2}. Multiples are not on the same scale across the two treatment
   types.
 
-  Versions before 0.9.0 used a simulation-based inversion for binary
-  treatments that recovered \eqn{\beta_T} at \eqn{k = 1} only, so results at
-  \eqn{k \neq 1} omitted the coefficient channel (implied APE 0.27 against a
-  truth of 0.11 at \eqn{k = 2} on a test design). That path is deprecated;
+  The simulation-based inversion for binary treatments recovers
+  \eqn{\beta_T} at \eqn{k = 1} only, so its results at \eqn{k \neq 1} omit
+  the coefficient channel (implied APE 0.27 against a truth of 0.11 at
+  \eqn{k = 2} on a test design). That path is deprecated and not used here;
   see \code{\link{binary_structural_simulation}}.
 }
 \section{Input validation}{
@@ -232,8 +231,7 @@ apesens(fit, treatment, benchmark,
   exported entry points):
   \itemize{
     \item A \strong{binomial-family} fit is required; other families
-      stop with an error (a gaussian fit on a response inside (0, 1)
-      used to pass silently after integer truncation).
+      stop with an error.
     \item A \strong{non-probit link} (e.g. logit) is accepted with a
       one-line \code{message()}: the model is re-fit as a probit
       internally and all results are on the probit scale. (The AIE

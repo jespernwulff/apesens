@@ -2,12 +2,12 @@
 \alias{binary_structural_simulation_grouped}
 \title{Grouped Structural-Equivalence Sensitivity for Binary Treatment (Deprecated)}
 \description{
-  \strong{Deprecated in version 0.9.0.} This path recovers \eqn{\beta_T} at
+  \strong{Deprecated.} This path recovers \eqn{\beta_T} at
   \eqn{k = 1} and holds it fixed as the confounder grows, so rows at
   \eqn{k \neq 1} omit the coefficient channel (implied APE 0.27 against a
-  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are now
+  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are
   returned as \code{NA} with \code{status = "retired_k_ne_1"}, unless
-  \code{legacy_k = TRUE} reproduces the old values. The function warns on
+  \code{legacy_k = TRUE} asks for them. The function warns on
   every call. Use \code{\link{apesens}}, which evaluates binary treatments
   with \code{\link{binary_fixed_r}}.
 
@@ -18,10 +18,7 @@
   Recovers the joint structural strength of a hypothetical single
   confounder as strong as the observable bundle, simulates \eqn{U}
   correlated with the bundle, and evaluates the implied APE directly via
-  the discrete-change formula. Before version 0.9.0 it was called by
-  \code{\link{apesens}} when the treatment was binary,
-  \code{mode = "structural_range"}, and a grouped benchmark was
-  supplied; \code{apesens} no longer calls it.
+  the discrete-change formula. \code{\link{apesens}} does not call it.
 }
 \usage{
 binary_structural_simulation_grouped(fit, treatment, group_name,
@@ -54,11 +51,12 @@ binary_structural_simulation_grouped(fit, treatment, group_name,
     synthetic data.}
   \item{inversion_n_sim}{Number of simulated observations per inversion.}
   \item{use_full_inversion}{Logical. \code{TRUE} (default) uses the full
-    \eqn{(K+1)}-dimensional inversion (v0.6.2). \code{FALSE} falls back to
-    the faster v0.6.1 mixed-scale approximation (less accurate; the
+    \eqn{(K+1)}-dimensional inversion. \code{FALSE} falls back to
+    a faster mixed-scale approximation (less accurate; the
     bundle's contribution to the latent index uses the naive gammas).}
-  \item{legacy_k}{Logical. \code{TRUE} returns the pre-0.9.0 values at
-    \eqn{k \neq 1}. For reproducing old results only.}
+  \item{legacy_k}{Logical. \code{TRUE} returns the values at
+    \eqn{k \neq 1}, which omit the coefficient channel. For comparison
+    only.}
   \item{verbose}{Logical; print progress messages.}
 }
 \value{

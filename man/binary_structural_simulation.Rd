@@ -3,12 +3,12 @@
 \alias{bootstrap_binary_structural_simulation}
 \title{Bivariate-Probit-Style Structural Sensitivity for Binary Treatment (Deprecated)}
 \description{
-  \strong{Deprecated in version 0.9.0.} This path recovers \eqn{\beta_T} at
+  \strong{Deprecated.} This path recovers \eqn{\beta_T} at
   \eqn{k = 1} and holds it fixed as the confounder grows, so rows at
   \eqn{k \neq 1} omit the coefficient channel (implied APE 0.27 against a
-  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are now
+  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are
   returned as \code{NA} with \code{status = "retired_k_ne_1"}, unless
-  \code{legacy_k = TRUE} reproduces the old values. The function warns on
+  \code{legacy_k = TRUE} asks for them. The function warns on
   every call. Use \code{\link{apesens}}, which evaluates binary treatments
   with \code{\link{binary_fixed_r}}.
 
@@ -22,7 +22,7 @@
                     \Phi(X'\gamma + s_Y k \gamma U)],}
   with the expectation over observed X and \eqn{U \sim \rho X_j + \sqrt{1-\rho^2}\epsilon}.
 
-  Called by \code{\link{apesens}} for binary T before version 0.9.0.
+  \code{\link{apesens}} does not call it.
 }
 \usage{
 binary_structural_simulation(fit, treatment, benchmark,
@@ -60,9 +60,9 @@ bootstrap_binary_structural_simulation(fit, treatment, benchmark,
     T and Y.}
   \item{sim_seed}{Seed for the U-simulation step.}
   \item{inversion_n_sim}{Sample size for the inversion's optim() step.}
-  \item{legacy_k}{Logical. \code{TRUE} returns the pre-0.9.0 values at
-    \eqn{k \neq 1}, which omit the coefficient channel. For reproducing
-    old results only.}
+  \item{legacy_k}{Logical. \code{TRUE} returns the values at
+    \eqn{k \neq 1}, which omit the coefficient channel. For comparison
+    only.}
   \item{n_boot, alpha, cluster, boot_seed}{Bootstrap controls; mirror
     \code{\link{bootstrap_structural_range}}.}
   \item{progress}{Logical (default \code{TRUE}). Show a

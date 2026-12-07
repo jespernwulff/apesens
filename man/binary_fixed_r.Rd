@@ -50,9 +50,9 @@ latent_benchmark_r2(fit, treatment, benchmark)
 \details{
   The standard error is the delta-method SE of the APE from the sandwich
   variance of the constrained likelihood (Hessian by central differences of
-  the analytic score). Since 0.9.3 it also includes the sampling error of
+  the analytic score). It also includes the sampling error of
   the average over the regressors, so that it targets the population APE;
-  \code{options(apesens.se_binary = "coefficient")} gives the earlier
+  \code{options(apesens.se_binary = "coefficient")} gives the
   coefficient-only standard error. At \eqn{r = 0} the two equations
   decouple and the naive APE is recovered. A coordinate with
   \eqn{R^2_T \ge 1} or \eqn{R^2_Y \ge 1} is inadmissible and is returned
@@ -67,9 +67,7 @@ latent_benchmark_r2(fit, treatment, benchmark)
   the maximum. A fit that fails the check is finished with Newton steps;
   if that does not help it is repeated by continuation, walking the
   correlation up from zero in small steps; if that also fails the row has
-  \code{status = "optim_stalled"} and \code{NA} values. Up to 0.9.3 such
-  rows showed the naive APE, or a value close to it, with status
-  \code{"ok"}.
+  \code{status = "optim_stalled"} and \code{NA} values.
 
   The check has a threshold (a largest score component of 1e-3 per
   observation). At a correlation very close to zero (below about 0.01 in

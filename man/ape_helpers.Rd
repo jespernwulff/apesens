@@ -61,7 +61,7 @@ pseudo_latent_T(T_vec, X_design)
   eta for a continuous treatment or eta_1 and eta_0 for a binary one
   (the index with the treatment set to 1 and to 0; the entries that do
   not apply are \code{NULL}), and treatment_type; \code{achieved_r2}:
-  r2_T_ach, r2_Y_ach, delta_aug). Since 0.9.3 \code{se} is the full
+  r2_T_ach, r2_Y_ach, delta_aug). \code{se} is the full
   standard error for the population effect (\code{se_full}: coefficients
   plus the average over the regressors) unless
   \code{options(apesens.se = "coefficient")}; with \code{U} supplied it is

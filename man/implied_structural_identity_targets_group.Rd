@@ -64,10 +64,10 @@ implied_structural_identity_targets_group(group_name, group_members,
   \item{cor_XU}{Either a scalar (uniform across bundle members) OR a
     named numeric vector with one entry per group member. Under
     \code{interpretation = "structural"} both forms use the same
-    inversion (see the section on the v0.8.0 corrections); the
+    inversion (see the section on scalar and per-member correlations); the
     named-vector form requires that interpretation.}
-  \item{k}{Numeric. Strength multiplier (k = 1 = group-equivalent). Since
-    0.9.3 the group's loadings are recovered under this \code{k}: the
+  \item{k}{Numeric. Strength multiplier (k = 1 = group-equivalent). The
+    group's loadings are recovered under this \code{k}: the
     treatment loading \eqn{x} and the normalized outcome loading \eqn{z}
     solve two successive quadratics with \eqn{k} inside, and every
     admissible root is returned in \code{solutions} (see Value). The
@@ -85,19 +85,16 @@ implied_structural_identity_targets_group(group_name, group_members,
     corrected) or \code{"observable"} (= grouped Mode 1 at k=1). The
     multivariate-rho path requires \code{"structural"}.}
 }
-\section{v0.8.0 corrections (important)}{
-The scalar-rho \code{"structural"} interpretation no longer uses the
-r/(1-r) heuristic chain (which ignored OVB-through-T on both legs and
-applied no de-dilution on the T side); it now routes through the same
-corrected joint inversion as the multivariate-rho path, with a uniform
+\section{Scalar and per-member correlations}{
+The scalar-rho \code{"structural"} interpretation goes through the same
+joint inversion as the multivariate-rho path, with a uniform
 per-member correlation. A single-member group therefore reproduces the
 single-variable Mode 3 inversion exactly. The multivariate-rho
-recovery itself was rewritten: corrected T-side bilinear forms (exact
-for correlated bundles, not only at \code{Sigma_T = I}), corrected
+recovery uses T-side bilinear forms that are exact
+for correlated bundles (not only at \code{Sigma_T = I}), the
 conditional-expectation coefficients on the Y side, sign-consistent
-root selection, and the observed \code{Var(T | X)} in place of the
-unit normalization. The \code{"observable"} interpretation is
-unchanged.
+root selection, and the observed \code{Var(T | X)} in place of a
+unit normalization.
 }
 
 \value{
@@ -120,7 +117,7 @@ unchanged.
       (\code{"structural_multirho"} or \code{"observable"}): bookkeeping.
     \item \code{status}: \code{"ok"} if successful, else a diagnostic flag.
     \item \code{r2_Y_opp}, \code{gamma_struct_opp}, \code{status_opp}
-      (structural interpretation, v0.9.1): the outcome-side solution for
+      (structural interpretation): the outcome-side solution for
       sign branches with \eqn{s_T s_Y = -1}; see the section on outcome-side
       orientation. \code{r2_T} belongs to the first solution with
       \eqn{\gamma_U > 0}, or to the first solution of the other
@@ -150,7 +147,7 @@ unchanged.
       \code{\link{implied_structural_identity_targets}}.
   }
 }
-\section{Outcome-side orientation (v0.9.1)}{
+\section{Outcome-side orientation}{
 The structural identity fixes \eqn{\gamma_U^2}, not the sign of
 \eqn{\gamma_U}. Relative to the orientation of \eqn{U} fixed on the treatment
 side, the identity has one solution for each sign of \eqn{\gamma_U}, and the
@@ -178,14 +175,8 @@ orientation can produce. It gets status \code{"ceiling_exceeded"} and
 can happen for a strong bundle even when all loadings are positive.
 \code{\link{apesens}} leaves such cells out of the range and does not report
 the other orientation in their place.
-
-Versions 0.8.0 to 0.9.0 always returned the root selected for
-\eqn{\gamma_U > 0}, which was the wrong root for a one-member group loading
-negatively on \eqn{Y}, made grouped results depend on the coding of
-\eqn{Y}, and returned the other orientation's root under status
-\code{"ok"} when no root with \eqn{\gamma_U > 0} existed.
 }
-\section{Root orientation (v0.8.3)}{
+\section{Root orientation}{
 The treatment-side quadratic of the structural inversion has two roots. They
 are the two orientations of the hypothetical confounder \eqn{U} at the stated
 \code{cor_XU}: the structural model is invariant under
@@ -194,10 +185,8 @@ other root at \eqn{\rho} equals the chosen root at \eqn{-\rho}. For a
 \emph{single-member} group the root is sign-aligned with the member's own
 loading on \eqn{T} (\code{sign(pi_U) == sign(pi_OLS)}), which reproduces
 \code{\link{implied_structural_identity_targets}} exactly
-(\eqn{\pi = \pi^{ols}/(1+\rho)}) for either sign of the loading; versions
-before 0.8.3 took the nonnegative root unconditionally, which for a
-negatively loading member has magnitude \eqn{|\pi^{ols}|/(1-\rho)} and answers
-the single-variable question at \eqn{-\rho}. For groups with two or more
+(\eqn{\pi = \pi^{ols}/(1+\rho)}) for either sign of the loading.
+For groups with two or more
 members the nonnegative root is taken: \eqn{U} is oriented to load
 nonnegatively on \eqn{T}, and \code{cor_XU} is read relative to that
 orientation. For a bundle whose members load on \eqn{T} with mixed signs no

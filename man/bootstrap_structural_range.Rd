@@ -18,9 +18,9 @@
   case (row) bootstrap.
 
   Resamples that give no result are left out, and one warning says how
-  many (versions up to 0.9.3 left them out without a word). Called on a
+  many. Called on a
   binary treatment the function warns that it uses the simulation-based
-  inversion that \code{\link{apesens}} replaced in version 0.9.0; use
+  inversion, which \code{\link{apesens}} does not use; use
   \code{apesens(..., bootstrap = TRUE)} there.
 }
 \usage{
@@ -72,7 +72,7 @@ bootstrap_outer_envelope(boot_agg, sign_filter = NULL,
     show a bar when the suggested \pkg{pbapply} package is installed
     and otherwise run without one. Set \code{FALSE} for quiet runs.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -81,7 +81,7 @@ bootstrap_outer_envelope(boot_agg, sign_filter = NULL,
     between the engines is a diagnostic of the conditional-Gaussianity
     assumption). For a binary treatment \code{"closed_form"} evaluates
     each coordinate with the fixed-correlation bivariate probit of
-    \code{\link{binary_fixed_r}} (since 0.9.0).}
+    \code{\link{binary_fixed_r}}.}
   \item{verbose}{Logical. Emit high-level progress messages
     (bootstrap kind, worker count). Independent of \code{progress}.}
   \item{boot_agg}{Output of \code{bootstrap_structural_range}.}
@@ -98,7 +98,7 @@ bootstrap_outer_envelope(boot_agg, sign_filter = NULL,
   for the cell (\code{n_boot_ok}). \code{rho_label} is the printed form
   of the correlation prior and is the key actually used (\code{cor_XU} is
   \code{NA} for a per-member prior); \code{root} labels the solutions of
-  one sign branch and is part of the key since 0.9.3. Attributes:
+  one sign branch and is part of the key. Attributes:
   \code{per_boot} (the stacked per-replicate tables of
   \code{\link{benchmark_structural_range}}, with \code{boot_rep}),
   \code{n_boot}, \code{n_boot_successful}, \code{alpha} and

@@ -47,12 +47,11 @@ breakdown_k(benchmark_name, Y, T_vec, X_design, naive_fit,
   \item{signs, seed, cap_r2, vcov_fun}{See \code{\link{apesens}}.}
   \item{k_max}{Upper bound on the search. \code{k_max} itself is always
     evaluated, so a breakdown between the largest probe and \code{k_max}
-    is found. Versions up to 0.9.3 evaluated the probes only and reported
-    \code{"not_broken_within_k_max"} for such a case.}
+    is found.}
   \item{k_probes}{Numeric vector of probe values for upward bracketing.
     Values above \code{k_max} are not used.}
   \item{engine}{Evaluation engine for continuous treatments:
-    \code{"closed_form"} (default; v0.8.0) evaluates the implied APE
+    \code{"closed_form"} (default) evaluates the implied APE
     analytically from the naive fit --- exactly scale-invariant, no
     synthetic-confounder construction, augmented refits, or
     achieved-R^2 root-finding --- with delta-method SEs propagated
@@ -61,7 +60,7 @@ breakdown_k(benchmark_name, Y, T_vec, X_design, naive_fit,
     between the engines is a diagnostic of the conditional-Gaussianity
     assumption). For a binary treatment \code{"closed_form"} evaluates
     each coordinate with the fixed-correlation bivariate probit of
-    \code{\link{binary_fixed_r}} (since 0.9.0).}
+    \code{\link{binary_fixed_r}}.}
   \item{tol}{Tolerance for the bisection root finder.}
 }
 \value{

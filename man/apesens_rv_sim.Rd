@@ -2,11 +2,11 @@
 \alias{apesens_rv_sim}
 \title{Simulation-Based Binary-T Robustness Value (Deprecated)}
 \description{
-  Deprecated in version 0.9.0. The simulation-based robustness value plugged
+  Deprecated. The simulation-based robustness value plugged
   in the naive standard error at every coordinate and assumed Gaussian
   covariates in its inversion, so its \code{rv_qa} could be badly wrong on
   real designs (0.001 on the Boston mortgage data at \eqn{t = 3.5}). The
-  function now emits a deprecation warning and forwards to
+  function emits a deprecation warning and forwards to
   \code{\link{apesens_rv}}, which for a binary treatment evaluates each point
   of the diagonal with the fixed-correlation bivariate probit of
   \code{\link{binary_fixed_r}}. The old implementation is kept in the

@@ -126,9 +126,7 @@ variance). The function therefore re-expresses the fit in standardized
 copies of these three variables before it reads the features, and
 converts the posterior back: \code{naive_aie} and \code{envelope} are
 in the units of the data and do not depend on how the variables are
-scaled or centred. Versions up to 0.9.3 compared the raw coefficients
-with the corpus, and their answer changed with the units (see
-\code{NEWS}). The re-expression is exact when the three variables enter
+scaled or centred. The re-expression is exact when the three variables enter
 the model linearly, apart from the product of the two interacted
 variables; other terms in them (a square, an interaction with a further
 variable) are not accounted for.

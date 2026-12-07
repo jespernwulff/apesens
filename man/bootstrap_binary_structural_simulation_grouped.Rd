@@ -2,12 +2,12 @@
 \alias{bootstrap_binary_structural_simulation_grouped}
 \title{Bootstrap for Grouped Binary-T Structural Sensitivity (Deprecated)}
 \description{
-  \strong{Deprecated in version 0.9.0.} This path recovers \eqn{\beta_T} at
+  \strong{Deprecated.} This path recovers \eqn{\beta_T} at
   \eqn{k = 1} and holds it fixed as the confounder grows, so rows at
   \eqn{k \neq 1} omit the coefficient channel (implied APE 0.27 against a
-  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are now
+  truth of 0.11 at \eqn{k = 2} on a test design). Those rows are
   returned as \code{NA} with \code{status = "retired_k_ne_1"}, unless
-  \code{legacy_k = TRUE} reproduces the old values. The function warns on
+  \code{legacy_k = TRUE} asks for them. The function warns on
   every call. Use \code{\link{apesens}}, which evaluates binary treatments
   with \code{\link{binary_fixed_r}}.
 
@@ -18,10 +18,8 @@
   into mean, SD, and empirical \eqn{[\alpha/2, 1-\alpha/2]} quantiles.
 
   This is the grouped binary-T analog of
-  \code{\link{bootstrap_structural_range}}. Before version 0.9.0 it was
-  dispatched by \code{\link{apesens}} when the treatment was binary, the
-  benchmark a group, \code{mode = "structural_range"}, and
-  \code{bootstrap = TRUE}; \code{apesens} no longer calls it.
+  \code{\link{bootstrap_structural_range}}. \code{\link{apesens}} does
+  not call it.
 }
 \usage{
 bootstrap_binary_structural_simulation_grouped(fit, treatment, group_name,
@@ -67,8 +65,9 @@ bootstrap_binary_structural_simulation_grouped(fit, treatment, group_name,
     the replicates. Serial runs use a base-R \code{utils::txtProgressBar};
     parallel runs show a bar when the suggested \pkg{pbapply} package is
     installed. Set \code{FALSE} for quiet runs.}
-  \item{legacy_k}{Logical. \code{TRUE} returns the pre-0.9.0 values at
-    multiples other than \eqn{k = 1}. For reproducing old results only.}
+  \item{legacy_k}{Logical. \code{TRUE} returns the values at
+    multiples other than \eqn{k = 1}, which omit the coefficient channel.
+    For comparison only.}
   \item{verbose}{Logical. Emit high-level progress messages.}
 }
 \value{
