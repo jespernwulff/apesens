@@ -98,7 +98,7 @@ res <- apesens(fit,
 
 This takes two to three minutes: for a binary treatment every cell of every resample is a bivariate probit fit. A continuous treatment is much faster (about a minute for 200 resamples of `fit_c` on one core). With clustered data pass the cluster identifier as `cluster`.
 
-Two plots (version 0.9.2, base graphics; both return what they draw). The bootstrap below takes about five minutes on four cores:
+Two plots (base graphics; both return what they draw). The bootstrap below takes about five minutes on four cores:
 
 ```r
 res  <- apesens(fit, treatment = "smoke", benchmark = "lwt")
@@ -132,16 +132,16 @@ The multiple `k` is not on the same scale in the three modes: Mode 1 multiplies 
 Additional capabilities:
 
 * The Average Interaction Effect (AIE) of two continuous regressors via `aie_glm_2way_cc()`, following the analytic engine of Radean (2023) (`ginteff`); its range over a loading box calibrated to a benchmark covariate, with a simultaneous bootstrap interval, via `apesens_aie()`; and a simulation-based sensitivity interval via `apesens_aie_sbi()`.
-* Continuous and binary treatments (auto-dispatched). A binary treatment is evaluated by a recursive bivariate probit with the latent correlation fixed at the value the coordinate implies (`binary_fixed_r()`, version 0.9.0); the earlier simulation path, whose results at k other than 1 were wrong, is deprecated.
+* Continuous and binary treatments (auto-dispatched). A binary treatment is evaluated by a recursive bivariate probit with the latent correlation fixed at the value the coordinate implies (`binary_fixed_r()`); the earlier simulation path, whose results at k other than 1 were wrong, is deprecated.
 * Grouped benchmarks: a bundle of observables taken together, with a scalar correlation prior or one per member (`cor_XU = list(c(X1 = 0.3, X2 = 0.1))`).
 * Multi-confounder aggregation via `apesens_aggregate()` when multiple distinct latent confounders are plausible.
 * Benchmark-free Robustness Value via `apesens_rv()`.
 * Breakdown-k search on the observable-strength scale via `breakdown_k()`; see its help page for the arguments (it takes the response, treatment and design matrix).
 * Worst-case contour plotting via `plot_sensitivity_contour()`.
-* Sensitivity curve on the latent-error correlation axis via `plot_sensitivity_curve()`, and a benchmark-ranges plot via `plot()` on an `apesens()` result (version 0.9.2).
-* Structural calibration under the proposed multiple (version 0.9.3): the benchmark's loadings are recovered in the model in which the omitted variable is `k` times as strong, for single and grouped benchmarks, with a status for every infeasible cell. `structural_multiples()` returns the multiple at which the implied APE reaches zero and the largest feasible multiple.
-* Standard errors for the population APE (version 0.9.3): the delta method over the probit coefficients, the residual treatment variance and the average over the regressors; for a continuous treatment the coefficient-only standard error is returned beside it in the per-cell table.
-* Simultaneous sampling interval for a sensitivity range via `apesens_simultaneous()` / `simultaneous_interval()` (version 0.9.3), with resamples that lose a candidate counted and reported.
+* Sensitivity curve on the latent-error correlation axis via `plot_sensitivity_curve()`, and a benchmark-ranges plot via `plot()` on an `apesens()` result.
+* Structural calibration under the proposed multiple: the benchmark's loadings are recovered in the model in which the omitted variable is `k` times as strong, for single and grouped benchmarks, with a status for every infeasible cell. `structural_multiples()` returns the multiple at which the implied APE reaches zero and the largest feasible multiple.
+* Standard errors for the population APE: the delta method over the probit coefficients, the residual treatment variance and the average over the regressors; for a continuous treatment the coefficient-only standard error is returned beside it in the per-cell table.
+* Simultaneous sampling interval for a sensitivity range via `apesens_simultaneous()` / `simultaneous_interval()`, with resamples that lose a candidate counted and reported.
 * Robust covariance matrices for the probit coefficients through `vcov_fun` (for example `sandwich::vcovHC`) with a continuous treatment. With clustered data use `bootstrap = TRUE` together with `cluster`; for a binary treatment `cluster` also gives cluster-robust standard errors of the cells without a bootstrap.
 * Parallel bootstrap via `n_cores`.
 
@@ -159,11 +159,9 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 ## Status
 
-Version 1.0.0, the first after 0.9.3 (2026-11-26); `NEWS.md` lists what changed in each version and which earlier versions returned wrong numbers for what. It corrects several calls that returned a wrong or mislabelled number without an error in 0.9.3 and makes others stop with a message. All APE values that 0.9.3 computed correctly are unchanged; AIE values change in their later digits, because the numerical step behind them is now chosen per variable.
+Version 1.0.0. What has been checked: the test suite has 1245 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
-What has been checked: the test suite has 1245 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
-
-Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions still use the calibration rule of versions before 0.9.3.
+Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions recover the benchmark at `k = 1` and scale, not under the proposed multiple.
 
 The method and the simulation evidence are described in Taylor, Wulff and Würtz (in preparation); see References.
 
