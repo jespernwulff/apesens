@@ -50,9 +50,12 @@
     \item{\code{\link{apesens_simultaneous}}}{a simultaneous sampling
       interval for a sensitivity range, from a bootstrap of the analysis.}
     \item{Interaction effects}{\code{\link{aie_glm_2way_cc}} computes the
-      average interaction effect (AIE) of two continuous regressors, and
+      average interaction effect (AIE) of two continuous regressors,
+      \code{\link{apesens_aie}} its range under an omitted variable at
+      most \code{k} times as strong as a benchmark covariate, with a
+      simultaneous bootstrap interval, and
       \code{\link{apesens_aie_sbi}} a simulation-based sensitivity
-      interval for it.}
+      interval.}
   }
   The functions behind \code{apesens} (for example
   \code{\link{benchmark_structural_range}} and

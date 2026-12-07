@@ -71,9 +71,13 @@ fit_int <- glm(low ~ age * lwt + smoke + ht + ui,
                data = MASS::birthwt)
 aie <- aie_glm_2way_cc(fit_int, "age", "lwt")   # both variables continuous
 c(AIE = aie$aie, SE = aie$se)
+
+# How far could an omitted variable move it? Benchmark: smoking
+apesens_aie(fit_int, c("age", "lwt"), benchmark = "smoke", k = c(1, 2),
+            bootstrap = TRUE, n_boot = 500)
 ```
 
-`aie_glm_2way_cc()` returns the AIE, the average cross-partial of Pr(Y = 1) with respect to the two variables, with a delta-method standard error; it follows the analytic engine of Radean (2023), Stata `ginteff`. For sensitivity to an omitted variable there is `apesens_aie_sbi()`, a simulation-based interval: it compares the fit with a corpus of simulated data sets in which a confounder at most `k_max` times as strong as a benchmark covariate was left out. The corpus that the package builds has three standardized Gaussian variables and no further controls; a model with further controls, or with coefficients outside the simulated ranges, lies partly outside it, the function says which features of the fit do, and its interval is then not reliable. See `?apesens_aie_sbi`.
+`aie_glm_2way_cc()` returns the AIE, the average cross-partial of Pr(Y = 1) with respect to the two variables, with a delta-method standard error; it follows the analytic engine of Radean (2023), Stata `ginteff`. `apesens_aie()` gives the range of the AIE implied by an omitted variable whose contributions to the slopes of the probit index in the two interacted variables are at most `k` times those of a benchmark covariate, and with `bootstrap = TRUE` a simultaneous 95% interval for that range (a few seconds here). The correction behind it is exact for an omitted variable that is Gaussian given the regressors with a conditional mean linear in them; the two interacted variables must enter the model as themselves and in their product only. See `?apesens_aie`. A second route is `apesens_aie_sbi()`, a simulation-based interval: it compares the fit with a corpus of simulated data sets in which a confounder at most `k_max` times as strong as a benchmark covariate was left out. The corpus that the package builds has three standardized Gaussian variables and no further controls; a model with further controls, or with coefficients outside the simulated ranges, lies partly outside it, the function says which features of the fit do, and its interval is then not reliable. See `?apesens_aie_sbi`.
 
 For a benchmark-free Robustness Value:
 
@@ -127,7 +131,7 @@ The multiple `k` is not on the same scale in the three modes: Mode 1 multiplies 
 
 Additional capabilities:
 
-* The Average Interaction Effect (AIE) of two continuous regressors via `aie_glm_2way_cc()`, following the analytic engine of Radean (2023) (`ginteff`), and a simulation-based sensitivity interval for it via `apesens_aie_sbi()`.
+* The Average Interaction Effect (AIE) of two continuous regressors via `aie_glm_2way_cc()`, following the analytic engine of Radean (2023) (`ginteff`); its range over a loading box calibrated to a benchmark covariate, with a simultaneous bootstrap interval, via `apesens_aie()`; and a simulation-based sensitivity interval via `apesens_aie_sbi()`.
 * Continuous and binary treatments (auto-dispatched). A binary treatment is evaluated by a recursive bivariate probit with the latent correlation fixed at the value the coordinate implies (`binary_fixed_r()`, version 0.9.0); the earlier simulation path, whose results at k other than 1 were wrong, is deprecated.
 * Grouped benchmarks: a bundle of observables taken together, with a scalar correlation prior or one per member (`cor_XU = list(c(X1 = 0.3, X2 = 0.1))`).
 * Multi-confounder aggregation via `apesens_aggregate()` when multiple distinct latent confounders are plausible.
@@ -157,9 +161,9 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 Version 1.0.0, the first after 0.9.3 (2026-11-26); `NEWS.md` lists what changed in each version and which earlier versions returned wrong numbers for what. It corrects several calls that returned a wrong or mislabelled number without an error in 0.9.3 and makes others stop with a message. All APE values that 0.9.3 computed correctly are unchanged; AIE values change in their later digits, because the numerical step behind them is now chosen per variable.
 
-What has been checked: the test suite has 1141 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
+What has been checked: the test suite has 1245 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
-Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions still use the calibration rule of versions before 0.9.3.
+Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions still use the calibration rule of versions before 0.9.3.
 
 The method and the simulation evidence are described in Taylor, Wulff and Würtz (in preparation); see References.
 

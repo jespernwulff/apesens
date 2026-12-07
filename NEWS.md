@@ -1,9 +1,9 @@
 # apesens NEWS
 
-## apesens 1.0.0 (2026-12-03)
+## apesens 1.0.0 (2026-12-07)
 
-Corrections after a review of 0.9.3, and one removal: `apesens_aie()`
-(first section below).
+Corrections after a review of 0.9.3, and a new `apesens_aie()` (first
+section below).
 **Every APE that 0.9.3 computed correctly is unchanged. Every AIE that
 0.9.3 computed correctly changes in its later digits** (by at most 2e-05
 of its value in the cases checked), because the numerical step behind it
@@ -11,29 +11,49 @@ is now chosen per variable. The interval of `apesens_aie_sbi()` changes
 for every fit. Both are described in the second section below. Checked on
 133 result tables (labor-supply, mortgage, doctor-visits, low-birth-weight
 and synthetic cases): 89 are identical, 33 differ only as listed here, and
-11 were results of the removed function. The one other exception is a
+11 were results of the earlier `apesens_aie()`. The one other exception is a
 small one, described under "Binary treatment: fits that stopped short".
 
-### Removed: `apesens_aie()`
+### New: `apesens_aie()`, the range of the AIE over a loading box
 
-* `apesens_aie()`, the what-if range for the AIE calibrated to a benchmark
-  covariate, is removed, with `bootstrap_apesens_aie()`,
-  `bootstrap_aie_envelope()` and its `print()` and `summary()` methods.
-  Reasons: with a correlation prior (`cor_XU` other than 0) it treated the
-  confounder as unrelated to the second interacted variable, which put the
-  implied AIE 6 to 8 percent off the true one where the benchmark is
-  related to that variable; its range depended on which of the two
-  interacted variables was listed first; it took the benchmark's strength
-  from a fit without the interaction term; and the accompanying paper no
-  longer uses it.
-* The name is kept: `apesens_aie()` stops with a message that says what to
-  use. It is not given to another method in this version, so a call written
-  for the old function cannot run something else by accident.
-* What the package offers for interactions: `aie_glm_2way_cc()` (the AIE
-  and its standard error) and `apesens_aie_sbi()` (a simulation-based
-  sensitivity interval; its help page says what its corpus covers).
-* Items below that mention `apesens_aie()` describe what versions up to
-  0.9.3 returned.
+* `apesens_aie(fit, interaction_vars, benchmark, k)` gives the range of
+  the Average Interaction Effect implied by an omitted variable whose
+  contributions to the slopes of the probit index in the two interacted
+  variables are at most `k` times those of a benchmark covariate. The
+  benchmark's contribution for an interacted variable is its probit
+  coefficient times the slope of that variable in the projection of the
+  benchmark on the other regressors. The correction is exact for an
+  omitted variable that is Gaussian given the regressors with a
+  conditional mean linear in them, and its extremes are at the four
+  corners of the box. This is the loading-box analysis of the paper that
+  accompanies the package.
+* With `bootstrap = TRUE` the rows (or, with `cluster`, whole clusters)
+  are resampled, everything is re-estimated in each resample, and
+  `simultaneous_interval()` gives an interval that covers the four corner
+  effects at once, hence the range. Resamples without a result are
+  counted and reported.
+* Checked: on the doctor-visits data of the paper the ranges and the
+  simultaneous intervals agree with the computation behind the paper at
+  every printed digit (the same 2,000 resamples); in simulated data an
+  omitted variable that is exchangeable with the benchmark and related to
+  both interacted variables is recovered at its corner; the result does
+  not depend on the units of the variables or on the order in which the
+  two interacted variables are named.
+* The function needs a probit fit in which each interacted variable enters
+  as itself and in the product only, and a numeric benchmark that enters as
+  one linear term; anything else stops with a message.
+* Versions 0.7.0 to 0.9.3 used the name for another calculation, a what-if
+  range from partial R2s with a correlation prior. That calculation is no
+  longer in the package, nor are `bootstrap_apesens_aie()` and
+  `bootstrap_aie_envelope()`: with a correlation
+  prior it treated the confounder as unrelated to the second interacted
+  variable (6 to 8 percent off where the benchmark is related to that
+  variable), its range depended on which interacted variable was listed
+  first, and it took the benchmark's strength from a fit without the
+  interaction term. Its arguments `mode`, `cor_XU`, `direction` and
+  `engine` are not arguments of the new function, so a call that uses them
+  stops. Items below that mention `apesens_aie()` describe that earlier
+  calculation.
 
 ### Fixed: the AIE and its simulation-based interval with variables on other scales, and the AIE with `poly()`, `ns()` or `scale()` terms
 
@@ -76,7 +96,7 @@ small one, described under "Binary treatment: fits that stopped short".
   the product of the two interacted variables.
 * `aie_glm_2way_cc()` rebuilt the model matrix with a fresh `model.frame()`
   on the rows at hand, and so did the closed-form evaluation behind the
-  removed `apesens_aie()`. A basis that depends on the data (`poly(x, 2)`,
+  earlier `apesens_aie()`. A basis that depends on the data (`poly(x, 2)`,
   `splines::ns(x, 3)`, `scale(x)`) was therefore computed again on those
   rows and not taken from the fit. On the rows the basis was first computed
   on the two agree, and the result was right. When the fit used `subset =`,
@@ -303,7 +323,7 @@ well.
   the method (in preparation) and the package.
 * Both vignettes are rebuilt; the pre-built introductory vignette of
   earlier versions showed numbers from before 0.8.0.
-* `inst/investigations/` (working notes of version 0.7.7, on the removed
+* `inst/investigations/` (working notes of version 0.7.7, on the earlier
   `apesens_aie()`) is no longer installed with the package and is not part
   of its public source repository.
 

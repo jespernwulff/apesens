@@ -2,7 +2,7 @@ Package: apesens
 Type: Package
 Title: Sensitivity Analysis for Average Partial Effects in Probit Models
 Version: 1.0.0
-Date: 2026-12-03
+Date: 2026-12-07
 Authors@R: person(given = c("Jesper", "N."),
                   family = "Wulff",
                   email = "jwulff@econ.au.dk",
@@ -22,8 +22,10 @@ Description: Procedure for omitted-variable sensitivity analysis targeting the
     aggregation, a benchmark-free Robustness Value, breakdown-k search,
     sensitivity plots, robust standard errors via vcov_fun, and a
     parallelized bootstrap. The Average Interaction Effect (AIE) of a two-way
-    continuous-continuous interaction is computed by aie_glm_2way_cc(), and
-    apesens_aie_sbi() gives a simulation-based sensitivity interval for it.
+    continuous-continuous interaction is computed by aie_glm_2way_cc();
+    apesens_aie() gives its range over a loading box calibrated to a
+    benchmark covariate, with a simultaneous bootstrap interval, and
+    apesens_aie_sbi() a simulation-based sensitivity interval.
 URL: https://github.com/jespernwulff/apesens
 BugReports: https://github.com/jespernwulff/apesens/issues
 Depends: R (>= 4.0.0)

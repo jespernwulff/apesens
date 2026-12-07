@@ -7,11 +7,10 @@
 ## WHY THIS EXISTS — read before using or extending.
 ## ============================================================================
 ##
-## Versions up to 0.9.3 also had apesens_aie(), which inverted a
-## stipulated structural-identity hypothesis into a what-if range of point
-## estimates (removed in 1.0.0, see NEWS.md). AIE bias under
-## scalar-additive U has two cancelling channels (coefficient and
-## index-density).
+## apesens_aie() (R/ape_sens_aie.R) gives the range of the AIE over a
+## loading box calibrated to a benchmark, for a Gaussian omitted variable
+## with a linear conditional mean. AIE bias under scalar-additive U has two
+## cancelling channels (coefficient and index-density).
 ##
 ## SBI takes a different route. Instead of inverting (naive coefs ->
 ## structural params -> implied AIE under assumptions), we SIMULATE

@@ -86,11 +86,12 @@ export(bootstrap_binary_structural_simulation_grouped)
 
 # Average Interaction Effect (AIE) of a two-way continuous-continuous
 # interaction, following Radean (2023) / ginteff: aie_glm_2way_cc().
-# apesens_aie(), the benchmark-calibrated what-if range of versions 0.7.0 to
-# 0.9.3, was removed in 1.0.0 with its bootstrap and its methods; the name
-# is kept and stops with a message. See ?apesens_aie.
+# apesens_aie(): range of the AIE over a loading box calibrated to a
+# benchmark covariate, with a simultaneous bootstrap interval.
 export(aie_glm_2way_cc)
 export(apesens_aie)
+S3method(print, apesens_aie_result)
+S3method(summary, apesens_aie_result)
 
 # Simulation-based sensitivity interval for the AIE. Prior-predictive
 # calibration; see ?apesens_aie_sbi for what its corpus covers.

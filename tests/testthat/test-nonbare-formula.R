@@ -23,7 +23,6 @@
 ##
 ## These tests pin down the user-facing behaviour: apesens() and
 ## aie_glm_2way_cc() must NOT error on the four classes of non-bare term
-## (up to 0.9.3 the AIE side was tested through apesens_aie(), removed in 1.0.0),
 ## and the numbers must match the equivalent pre-expanded-column model
 ## up to the slight randomness in the orthogonal-basis construction.
 

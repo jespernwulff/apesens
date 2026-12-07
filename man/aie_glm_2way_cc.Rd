@@ -77,8 +77,9 @@ Ai, C., and Norton, E. C. (2003). Interaction terms in logit and probit
 models. \emph{Economics Letters} 80(1): 123-129.
 }
 \seealso{
-\code{\link{apesens_aie_sbi}} for a simulation-based sensitivity
-interval built on this AIE.
+\code{\link{apesens_aie}} for the sensitivity of this AIE to an omitted
+variable, and \code{\link{apesens_aie_sbi}} for a simulation-based
+sensitivity interval.
 }
 \examples{
 \dontrun{

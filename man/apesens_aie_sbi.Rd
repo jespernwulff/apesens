@@ -198,7 +198,8 @@ and the 95\% interval, in the units of the data), \code{alpha}.
 }
 \seealso{
 \code{\link{aie_glm_2way_cc}} for the AIE of the fit, which is one of
-the features the interval is built on.
+the features the interval is built on; \code{\link{apesens_aie}} for
+the range of the AIE over a loading box calibrated to a benchmark.
 }
 \examples{
 \dontrun{
