@@ -15,13 +15,18 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
 
+    # A job marked optional may fail without failing the run: the Apple-silicon
+    # runners are at times not available.
+    continue-on-error: ${{ matrix.config.optional == true }}
+
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
     strategy:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release'}
+          - {os: macos-latest,   r: 'release', optional: true}
+          - {os: macos-26-intel, r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
