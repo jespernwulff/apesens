@@ -150,7 +150,7 @@ test_that("lower-level functions say that the binary inversion is retired", {
   p <- parts(glm(yb ~ tb + x1 + x2, pr, D), "tb", D$yb)
   expect_warning(implied_structural_identity_targets("x1", p$Y, p$T_, p$X,
                                                      naive_fit = p$nf),
-                 "replaced in version 0.9.0")
+                 "structural inversion, which apesens")
   w <- character(0)
   withCallingHandlers(
     benchmark_structural_range(p$Y, p$T_, p$X, p$nf, benchmarks = "x1",
@@ -158,7 +158,7 @@ test_that("lower-level functions say that the binary inversion is retired", {
     warning = function(c) {
       w <<- c(w, conditionMessage(c)); invokeRestart("muffleWarning")
     })
-  expect_equal(sum(grepl("replaced in version 0.9.0", w)), 1L)   # once
+  expect_equal(sum(grepl("structural inversion, which apesens", w)), 1L)   # once
   ## continuous treatments and apesens() itself are silent about it
   pc <- parts(glm(y ~ d + x1 + x2 + x3, pr, D), "d", D$y)
   expect_silent(implied_structural_identity_targets("x1", pc$Y, pc$T_, pc$X,

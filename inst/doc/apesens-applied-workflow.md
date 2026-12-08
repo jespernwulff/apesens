@@ -274,7 +274,7 @@ The `rho_label` column gives unambiguous identification of each prior.
 
 ## Binary treatments
 
-For a binary treatment `apesens()` evaluates each coordinate with a recursive bivariate probit whose latent error correlation is fixed at the value the coordinate implies (since version 0.9.0; see `?binary_fixed_r`). The coordinate at multiple $k$ is $k$ times the benchmark's latent partial $R^2$s, with $U$ independent of $X$, so `cor_XU` plays no role and every `mode` gives the same answer. The four sign pairs collapse to the two sign products, and a multiple whose implied partial $R^2$ reaches one is reported as inadmissible.
+For a binary treatment `apesens()` evaluates each coordinate with a recursive bivariate probit whose latent error correlation is fixed at the value the coordinate implies (see `?binary_fixed_r`). The coordinate at multiple $k$ is $k$ times the benchmark's latent partial $R^2$s, with $U$ independent of $X$, so `cor_XU` plays no role and every `mode` gives the same answer. The four sign pairs collapse to the two sign products, and a multiple whose implied partial $R^2$ reaches one is reported as inadmissible.
 
 
 ``` r

@@ -1867,7 +1867,7 @@ benchmark_structural <- function(Y, T_vec, X_design, naive_fit,
     return(invisible(FALSE))
   }
   warning("Binary treatment: this function uses the simulation-based ",
-          "structural inversion that apesens() replaced in version 0.9.0. ",
+          "structural inversion, which apesens() does not use. ",
           "apesens() anchors a binary treatment at the benchmark's latent ",
           "partial R2s (latent_benchmark_r2()) and evaluates it with ",
           "binary_fixed_r(); its results differ from this function's. ",
@@ -1876,7 +1876,7 @@ benchmark_structural <- function(Y, T_vec, X_design, naive_fit,
 }
 
 .binary_sim_deprecation <- function() {
-  paste0("The binary simulation path is deprecated since apesens 0.9.0. It ",
+  paste0("The binary simulation path is deprecated. It ",
          "recovers beta_T at k = 1 only, so its rows at k != 1 omit the ",
          "coefficient channel and are returned as NA unless legacy_k = TRUE. ",
          "Use apesens(), or binary_fixed_r() at a stipulated coordinate.")
@@ -6179,7 +6179,7 @@ print.apesens_rv_result <- function(x, digits = 4, ...) {
 apesens_rv_sim <- function(fit, treatment, alpha = 0.05, cap_r2 = 0.95,
                            n_grid = 20, ...) {
   .Deprecated("apesens_rv", msg = paste0(
-    "apesens_rv_sim() is deprecated since apesens 0.9.0 and now forwards to ",
+    "apesens_rv_sim() is deprecated and now forwards to ",
     "apesens_rv(). Its simulation arguments are ignored."))
   if (!inherits(fit, "glm")) stop("`fit` must be a fitted glm object.")
   mm <- model.matrix(fit)
