@@ -1,6 +1,8 @@
 # R CMD check on Linux, macOS and Windows.
 # Derived from https://github.com/r-lib/actions/tree/v2/examples (check-standard).
 # NOT_CRAN is set so that the tests behind skip_on_cran() run as well.
+# The macOS job runs on an Intel runner; for Apple silicon add a line with
+# os: macos-latest to the matrix.
 on:
   push:
     branches: [main]
@@ -15,17 +17,12 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
 
-    # A job marked optional may fail without failing the run: the Apple-silicon
-    # runners are at times not available.
-    continue-on-error: ${{ matrix.config.optional == true }}
-
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
     strategy:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release', optional: true}
           - {os: macos-26-intel, r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
