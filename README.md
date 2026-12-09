@@ -2,6 +2,8 @@
 
 Sensitivity analysis for omitted-variable bias on the Average Partial Effect (APE) in probit regression. Conceptual cousin of [`sensemakr`](https://github.com/carloscinelli/sensemakr) (Cinelli and Hazlett, 2020), but targeting the probability-scale APE rather than the latent-index coefficient.
 
+Website: [jespernwulff.github.io/apesens](https://jespernwulff.github.io/apesens/), with a get-started page, a worked example, guides that explain the ideas in plain words, and the function reference.
+
 The top-level wrapper, `apesens(fit, treatment, benchmark, ...)`, takes a fitted `glm` probit object and reports the implied APE under a hypothetical omitted confounder calibrated against an observable benchmark. Continuous and binary treatments are both supported, with auto-dispatch.
 
 ## Installation
