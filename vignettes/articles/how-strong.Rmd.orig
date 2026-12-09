@@ -1,0 +1,257 @@
+---
+title: "What does \"as strong as\" mean?"
+description: >
+  The vocabulary of the method in plain words: the two shares that measure
+  the strength of an omitted variable, the single correlation that sums them
+  up, the robustness value, and what the multiple k multiplies in each way of
+  matching a benchmark.
+---
+
+```{r helpers, include = FALSE}
+source(file.path(getOption("apesens.precompute.dir"), "helpers.R"))
+```
+
+Every result of `apesens` is a sentence of the form "if an omitted variable
+were *this strong*, the effect would be *that*". This page explains how
+"this strong" is measured. It uses the labor-supply example of the
+[worked example](labor-supply.html), where the treatment is years of
+schooling, the outcome is whether a married woman works, and the benchmark
+is work experience.
+
+```{r data, include = FALSE}
+library(apesens)
+data("PSID1976", package = "AER")
+mroz <- transform(PSID1976,
+  inlf = as.integer(participation == "yes"), educ = education,
+  exper = experience, exper2 = experience^2,
+  nwifeinc = (fincome - hours * wage) / 1000,
+  kidslt6 = youngkids, kidsge6 = oldkids)
+fit <- glm(inlf ~ educ + nwifeinc + exper + exper2 + age + kidslt6 + kidsge6,
+           family = binomial("probit"), data = mroz)
+bm <- list(experience = c("exper", "exper2"))
+```
+
+## Two shares
+
+An omitted variable can only bias the effect of a treatment if it is related
+to the treatment *and* to the outcome. Its strength is therefore measured by
+two numbers, one for each side.
+
+**The treatment side.** Take the treatment and remove everything the
+controls explain. Of the variation that is left, which share does the
+omitted variable explain? This is its partial R^2^ with the treatment,
+written $R^2_T$.
+
+**The outcome side.** A probit treats the yes/no outcome as the visible part
+of a continuous propensity (the *latent outcome*, $Y^*$). Take that
+propensity and remove everything the treatment and the controls explain. Of
+the variation that is left, which share does the omitted variable explain?
+This is its partial R^2^ with the latent outcome, $R^2_Y$.
+
+Both are between 0 and 1. If either is 0, the omitted variable does no harm
+at all.
+
+For an *observed* covariate the two shares can be estimated. That is what
+makes a benchmark possible. For work experience:
+
+```{r shares}
+obs <- apesens(fit, treatment = "educ", benchmark = bm,
+               mode = "observable", k = 1)
+obs$envelope[, c("benchmark", "r2_T_bench", "r2_Y_bench")]
+```
+
+```{r shares-numbers, include = FALSE}
+e <- obs$envelope
+r2T <- e$r2_T_bench; r2Y <- e$r2_Y_bench
+with_b    <- lm(educ ~ nwifeinc + exper + exper2 + age + kidslt6 + kidsge6, data = mroz)
+without_b <- lm(educ ~ nwifeinc + age + kidslt6 + kidsge6, data = mroz)
+byhand <- 1 - deviance(with_b) / deviance(without_b)
+must(abs(byhand - r2T) < 1e-8, "treatment-side share equals the partial R2 from two regressions")
+must(same_at(r2T, 0.033) && same_at(r2Y, 0.217), "shares 0.033 and 0.217")
+```
+
+Experience explains `r pct(r2T, 1)` of the variation left in schooling and
+`r pct(r2Y, 1)` of the variation left in the propensity to work. The first
+number is an ordinary partial R^2^: regress schooling on the controls with
+and without experience and compare the unexplained variation. The second is
+its counterpart on the probit's latent scale, computed from the probit
+coefficients.
+
+## The direction
+
+The two shares say how strong the omitted variable is. They do not say which
+way it pushes. An omitted variable that raises both schooling and
+participation makes the naive effect too large; one that raises schooling
+and lowers participation makes it too small. Only the sign of the *product*
+of its two relations matters.
+
+Since the question is usually "could the effect be explained away?", the
+package's summary tables show the direction that moves the estimate toward
+zero. The full results (`$details`) contain both directions.
+
+## One number: *r*
+
+The paper shows that the two shares and the direction combine into a single
+number, and that the implied effect depends on nothing else:
+
+$$
+r \;=\; \pm\sqrt{\frac{R^2_T\,R^2_Y}{1 - R^2_T + R^2_T\,R^2_Y}} .
+$$
+
+*r* has a direct meaning. Leave the omitted variable out and it becomes part
+of what the model cannot explain, both in the treatment and in the latent
+outcome. *r* is the correlation between those two unexplained parts. With no
+omitted variable they are unrelated, *r* = 0, and the naive estimate is
+right.
+
+```{r r}
+r2T <- obs$envelope$r2_T_bench
+r2Y <- obs$envelope$r2_Y_bench
+sqrt(r2T * r2Y / (1 - r2T + r2T * r2Y))
+```
+
+```{r r-numbers, include = FALSE}
+r1 <- sqrt(r2T * r2Y / (1 - r2T + r2T * r2Y))
+must(same_at(r1, 0.086), "r = 0.086 for the experience benchmark")
+cv <- plot_sensitivity_curve(fit, treatment = "educ", result = obs, plot = FALSE)
+rz <- cv$crossings$r[cv$crossings$what == "zero"]
+rv <- apesens_rv(fit, treatment = "educ")
+must(abs(rv$rv_q / sqrt(1 - rv$rv_q + rv$rv_q^2) - rz) < 1e-3, "RV and the zero crossing agree")
+```
+
+An omitted variable as strong as experience corresponds to
+*r* = `r num(r1, 3)`. Two omitted variables with very different shares, one
+strong on the treatment side and weak on the outcome side and one the other
+way round, imply the same effect if they have the same *r*. This is why
+`plot_sensitivity_curve()` can draw the whole analysis on one axis.
+
+```{r curve, fig.height = 4.6, fig.cap = "The implied effect at every value of r. The benchmark sits at r = 0.086; the effect is zero at r = 0.27.", fig.alt = "Sensitivity curve for the effect of schooling, declining in r, with a 95 percent band and the experience benchmark marked on the axis."}
+plot_sensitivity_curve(fit, treatment = "educ", result = obs)
+```
+
+The two shares are still worth reporting next to *r*. They let a reader
+judge the treatment side and the outcome side separately, which is usually
+where subject knowledge comes in.
+
+## The robustness value
+
+The robustness value turns the question around: how strong must the omitted
+variable be for the effect to reach zero? To give one number in place of
+two, it sets the two shares equal. `RV_q` is the common share at which the
+effect is zero; `RV_qa` is the common share at which its confidence interval
+first includes zero.
+
+```{r rv}
+rv <- apesens_rv(fit, treatment = "educ")
+c(RV_q = rv$rv_q, RV_qa = rv$rv_qa)
+```
+
+On the curve above, `RV_q` belongs to the dashed line labelled "effect is
+zero": equal shares of `r pct(rv$rv_q)` give *r* = `r num(rz, 2)`, where the
+curve crosses zero. `RV_qa` belongs to the other dashed line, where the
+lower edge of the band reaches zero.
+
+## Matching a benchmark: what `k` multiplies
+
+"As strong as experience" can be made precise in more than one way, and the
+multiple `k` does not mean the same thing in each.
+
+| | The omitted variable ... | `k` multiplies | You also supply |
+|---|---|---|---|
+| `mode = "observable"` | *explains* as much as the benchmark | the two shares | nothing |
+| `mode = "structural_range"` (default) | *matters* as much: it has the benchmark's coefficients in the model that contains both | the coefficients | `cor_XU`, values for its correlation with the benchmark |
+| `mode = "structural_strict"` | as above, is uncorrelated with the benchmark and pushes the way the benchmark does (one benchmark variable only) | the coefficients | nothing |
+| Binary treatment | *explains* as much as the benchmark, on latent scales | the two shares | nothing |
+
+**Observable strength** is the simplest to state and needs the fewest
+assumptions. It follows the practice of `sensemakr`.
+
+**Structural calibration** is closer to how people talk ("a confounder that
+matters as much as experience"). It needs more, because the coefficients of
+the benchmark are only seen in a model that leaves the omitted variable out.
+If the two are correlated, the benchmark's fitted coefficients already
+contain part of the omitted variable's influence. The implied effect then
+depends on that correlation, so the package evaluates a set of values and
+reports the range.
+
+Because a share grows roughly with the *square* of a coefficient, the same
+`k` is a much stronger claim under structural calibration:
+
+```{r k}
+str <- apesens(fit, treatment = "educ", benchmark = bm,
+               cor_XU = 0, k = c(1, 1.5), progress = FALSE)
+d <- subset(str$details, s_T == 1 & s_Y == 1)
+d[, c("k", "r2_T_target", "r2_Y_target", "ape")]
+```
+
+```{r k-numbers, include = FALSE}
+must(nrow(d) == 2 && all(d$status == "ok"), "two feasible rows")
+must(d$r2_Y_target[2] > 2 * d$r2_Y_target[1], "outcome-side share more than doubles from k = 1 to 1.5")
+must(d$ape[2] > 0 && d$ape[2] < d$ape[1], "effect falls but stays positive at k = 1.5")
+must(d$r2_Y_target[1] > r2Y + 0.05, "structural share at k = 1 above the observable share")
+```
+
+Going from `k = 1` to `k = 1.5` takes the outcome-side share from
+`r pct(d$r2_Y_target[1])` to `r pct(d$r2_Y_target[2])`.
+
+Notice also that the share at `k = 1` is `r pct(d$r2_Y_target[1])`, not the
+`r pct(r2Y)` that experience shows in the fitted model. This is the rescaling
+at work. In the model that contains the omitted variable, the coefficients
+of experience are larger than they look in the fitted probit, and the
+omitted variable is given those larger coefficients. Matching what the
+benchmark *does* is a stronger requirement than matching what it is seen to
+*explain*.
+
+## Some multiples are impossible
+
+A share cannot exceed 1: no variable explains more variation than there is.
+This puts a ceiling on `k`.
+
+- Under observable strength the ceiling is plain arithmetic. A benchmark
+  that explains 40% of the treatment cannot be tripled.
+- Under structural calibration it comes sooner, because of the squaring.
+  In the labor-supply example nothing beyond about 1.4 to 2.6 times the
+  experience benchmark is possible, depending on the assumed correlation.
+
+When a multiple is impossible, `apesens()` does not return a number for it:
+the status column says why, and `cells_ok` shows how much of the `cor_XU`
+grid a range rests on. `structural_multiples()` returns the largest possible
+multiple and the multiple at which the effect reaches zero. The
+[worked example](labor-supply.html#could-it-be-twice-as-strong-as-experience)
+shows both.
+
+```{r limits-numbers, include = FALSE}
+sm <- structural_multiples(fit, treatment = "educ", benchmark = bm,
+                           cor_XU = c(-0.2, -0.1, 0, 0.1, 0.2))
+must(same_at(min(sm$k_max), 1.4, 1) && same_at(max(sm$k_max), 2.6, 1), "largest feasible multiple 1.4 to 2.6")
+```
+
+## What the analysis does and does not say
+
+<div class="plain">
+
+A benchmark is a yardstick. The analysis says what the effect would be *if*
+an omitted variable of the stated strength existed. Whether one exists is a
+judgment about the subject matter, and the numbers on this page are there to
+inform it, not to replace it.
+
+</div>
+
+Three assumptions about the omitted variable sit behind the calculation,
+and the paper states them formally: there is one omitted variable; it enters
+the model additively, without interacting with the observed variables; and,
+given the controls, it is normally distributed. (The model adds its own: a
+probit for the outcome and, for a continuous treatment, normally distributed
+errors in the treatment equation.) The paper also develops a
+simulation-based procedure that allows departures from the last two, such as
+a skewed omitted variable or one that interacts with a regressor, under a
+stated prior.
+
+## References
+
+Cinelli, C., & Hazlett, C. (2020). Making sense of sensitivity: Extending
+omitted variable bias. *Journal of the Royal Statistical Society: Series B*,
+82(1), 39--67. <https://doi.org/10.1111/rssb.12348>
+
+Taylor, L., Wulff, J. N., & Würtz, A. H. (in preparation). Sensitivity
+analysis of average partial and average interaction effects in probit models.

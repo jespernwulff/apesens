@@ -1,0 +1,266 @@
+---
+title: "Interaction effects"
+description: >
+  The average interaction effect in a probit, why an omitted variable often
+  leaves it untouched, which omitted variables do move it, and how to report
+  a range together with its sampling uncertainty.
+---
+
+```{r helpers, include = FALSE}
+source(file.path(getOption("apesens.precompute.dir"), "helpers.R"))
+```
+
+"Does the effect of X~1~ depend on X~2~?" is a question about an
+interaction. In a probit it has an answer on the probability scale, the
+*average interaction effect* (AIE), and the paper extends the sensitivity
+analysis to it. Two things are different from the average partial effect,
+and both are surprising at first:
+
+1. An omitted variable that is unrelated to the two interacted variables
+   does not bias the AIE at all, however strongly it affects the outcome.
+2. When an omitted variable does move the AIE, it often moves it by much
+   less than the sampling error. The range of answers across confounding
+   scenarios can be narrow while the uncertainty about the effect is wide.
+
+This page uses simulated data, so that the truth is known at every step.
+
+## The effect is not the coefficient
+
+In a linear model the coefficient on the product X~1~ × X~2~ is the
+interaction effect. In a probit it is not. The probability is a curved
+function of the index, so the effect of X~1~ changes with X~2~ even when
+there is no product term, and with a product term its coefficient is only
+part of the story (Ai & Norton, 2003).
+
+The AIE is defined directly on the probability scale: for each observation,
+how much does the slope of the probability with respect to X~1~ change when
+X~2~ increases; then average. `aie_glm_2way_cc()` computes it for two
+continuous variables, with a standard error, following Radean (2023).
+
+```{r dgp}
+library(apesens)
+
+# A probit with an interaction between x1 and x2, one observed control w,
+# and one variable u that will be left out. `rho` is the correlation of u
+# with x1; `load_u` is how strongly u affects the outcome.
+simulate <- function(n, rho, load_u, seed) {
+  set.seed(seed)
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  w  <- 0.3 * x1 + sqrt(1 - 0.3^2) * rnorm(n)
+  u  <- rho * x1 + sqrt(1 - rho^2) * rnorm(n)
+  index <- -0.2 + 0.5 * x1 + 0.4 * x2 + 0.3 * x1 * x2 + 0.5 * w + load_u * u
+  y <- as.integer(index + rnorm(n) > 0)
+  # the true AIE: the average cross-derivative of the probability in the
+  # model that includes u
+  truth <- mean(dnorm(index) * 0.3 -
+                index * dnorm(index) * (0.5 + 0.3 * x2) * (0.4 + 0.3 * x1))
+  list(data = data.frame(y, x1, x2, w, u), truth = truth)
+}
+```
+
+## Surprise 1: an unrelated omitted variable does no harm
+
+First let `u` be unrelated to `x1`, `x2` and `w`, and give it a large effect
+on the outcome. With 200,000 observations the estimates are almost free of
+sampling error.
+
+```{r independent}
+big  <- simulate(n = 200000, rho = 0, load_u = 1, seed = 1)
+full <- glm(y ~ x1 * x2 + w + u, family = binomial("probit"), data = big$data)
+naiv <- glm(y ~ x1 * x2 + w,     family = binomial("probit"), data = big$data)
+
+round(c(coef_with_u    = coef(full)[["x1:x2"]],
+        coef_without_u = coef(naiv)[["x1:x2"]],
+        AIE_true       = big$truth,
+        AIE_without_u  = aie_glm_2way_cc(naiv, "x1", "x2")$aie), 4)
+```
+
+```{r independent-numbers, include = FALSE}
+c1 <- coef(full)[["x1:x2"]]; c0 <- coef(naiv)[["x1:x2"]]
+a0 <- aie_glm_2way_cc(naiv, "x1", "x2")
+must(abs(c0 / c1 - 1 / sqrt(2)) < 0.03, "interaction coefficient shrinks by about 1/sqrt(2)")
+must(abs(a0$aie - big$truth) < 2.5 * a0$se, "naive AIE within sampling error of the truth")
+must(abs(a0$aie - big$truth) < 0.002, "naive AIE close to the truth")
+```
+
+Leaving `u` out shrinks the interaction coefficient from
+`r num(c1, 2)` to `r num(c0, 2)`, by almost a third. The AIE without `u` is
+`r num(a0$aie, 4)`; the true AIE is `r num(big$truth, 4)`. The difference is
+within sampling error.
+
+This is a theorem in the paper, not a coincidence of the simulation. Leaving
+out a variable changes a probit in several ways at once: the interaction
+coefficient shrinks, the main-effect coefficients shrink, and the weights
+with which they enter the AIE change. The paper separates the bias into four
+such channels and proves that, for an omitted variable that is normally
+distributed and independent of the regressors, the four cancel exactly, for
+any strength of its effect on the outcome.
+
+<div class="plain">
+
+An omitted variable that only affects the outcome changes every coefficient
+of the probit and leaves the average interaction effect where it was. The
+coefficient on the product term is the wrong place to look for robustness.
+
+</div>
+
+The cancellation is exact only under those two conditions. An independent
+omitted variable that is not normally distributed leaves a bias, but a
+small one at moderate strengths: in the paper's calculations it grows more
+slowly, as the omitted variable's effect on the outcome increases from zero,
+than each of the four channels does. An omitted variable related to one of the interacted variables
+leaves a bias of a different kind, which is the subject of the next section.
+
+## What does move the AIE
+
+Now let `u` be correlated with `x1` (correlation 0.3).
+
+```{r related}
+big2  <- simulate(n = 200000, rho = 0.3, load_u = 1, seed = 1)
+naiv2 <- glm(y ~ x1 * x2 + w, family = binomial("probit"), data = big2$data)
+round(c(AIE_true      = big2$truth,
+        AIE_without_u = aie_glm_2way_cc(naiv2, "x1", "x2")$aie), 4)
+```
+
+```{r related-numbers, include = FALSE}
+a2 <- aie_glm_2way_cc(naiv2, "x1", "x2")
+must(abs(a2$aie - big2$truth) > 3 * a2$se, "a real bias when u is related to x1")
+must(abs(a2$aie - big2$truth) < 0.3 * abs(big2$truth), "but a modest one")
+```
+
+Now there is a bias: `r num(a2$aie, 4)` against a true
+`r num(big2$truth, 4)`. What matters for the AIE is whether the omitted
+variable is related to the *interacted variables*. If it is, part of its
+effect is attributed to them, and the slopes of the probit index in X~1~ and
+X~2~ are off.
+
+The paper measures this by two numbers, one for each interacted variable:
+how much of the slope of the index in X~1~, and in X~2~, is really due to
+the omitted variable. Call them *h*~1~ and *h*~2~. Given the two, the
+corrected AIE follows from the fitted probit by a formula, with no refitting.
+If both are zero, the correction is zero, which is the first surprise again.
+
+## A benchmark for the two numbers
+
+Nobody knows *h*~1~ and *h*~2~. As with the average partial effect, an
+observed control serves as a yardstick. For the control `w`, the data show
+how strongly it moves with `x1` and with `x2`, given the other regressors,
+and how strongly it affects the outcome. The product of the two is the
+benchmark's counterpart of *h*~1~ and *h*~2~. The sensitivity analysis lets
+the omitted variable have up to `k` times those numbers, in either
+direction: a rectangle of possibilities, the *loading box*. The smallest and
+largest AIE over the box are found at its four corners.
+
+Here is the analysis on a sample of realistic size (4,000 observations),
+from a design in which `u` is exactly as strongly related to `x1` as the
+benchmark `w` is.
+
+```{r box, cache = TRUE}
+s   <- simulate(n = 4000, rho = 0.3, load_u = 0.5, seed = 11)
+fit <- glm(y ~ x1 * x2 + w, family = binomial("probit"), data = s$data)
+
+box <- apesens_aie(fit, interaction_vars = c("x1", "x2"), benchmark = "w",
+                   k = c(1, 2, 3), bootstrap = TRUE, n_boot = 1000,
+                   n_cores = 4, progress = FALSE)
+```
+
+```{r box-show}
+box
+```
+
+```{r box-numbers, include = FALSE}
+rg <- box$range
+lo <- rg$range_lo; hi <- rg$range_hi; slo <- rg$sim_lo; shi <- rg$sim_hi
+na <- aie_glm_2way_cc(fit, "x1", "x2")
+must(length(lo) == 3, "three multiples")
+must((hi[1] - lo[1]) < na$se, "range at k = 1 narrower than one standard error")
+must((hi[3] - lo[3]) < 2.5 * na$se, "range at k = 3 narrower than the naive 95% interval")
+must((shi[1] - slo[1]) > 4 * (hi[1] - lo[1]), "simultaneous interval several times wider than the range")
+must(slo[1] < s$truth && s$truth < shi[1], "simultaneous interval contains the truth")
+must(slo[3] > 0, "the sign is not in doubt at k = 3")
+must(box$box$share_sign_differs[1] == 0 && box$box$share_sign_differs[2] > 0, "direction determined for x1, not for x2")
+```
+
+How to read the output:
+
+- The **naive AIE** is `r num(na$aie, 4)` with a standard error of
+  `r num(na$se, 4)`.
+- The **range** at each `k` is the smallest and largest AIE over the loading
+  box. At `k = 1` it runs from `r num(lo[1], 4)` to `r num(hi[1], 4)`.
+- The **simultaneous interval** is a 95% sampling interval for that whole
+  range, from a bootstrap that refits the probit and re-estimates the
+  benchmark in every resample. At `k = 1` it is
+  `r int(slo[1], shi[1], 4)`.
+- The **last line** is a diagnostic. In this design the benchmark `w` is
+  unrelated to `x2`, so the direction of that relation is not determined by
+  the data and flips in some resamples. The package says so, because the
+  corners of the box are labelled by direction. In such a case read the
+  range, not a single corner.
+
+## Surprise 2: narrow range, wide interval
+
+The range at `k = 1` is `r num(hi[1] - lo[1], 4)` wide. The standard error
+of the estimate is `r num(na$se, 4)`. Moving across all the confounding
+scenarios in the box changes the estimate by less than one standard error.
+
+<div class="careful">
+
+A narrow range does not mean that the effect is known precisely. The range
+shows how far the *estimate* moves across the scenarios considered; it has
+no coverage level. All of it can lie on one side of the true effect simply
+because the estimate does. The simultaneous interval is the statement about
+uncertainty.
+
+</div>
+
+In this sample the true AIE is `r num(s$truth, 4)`, and the simultaneous
+interval at `k = 1`, `r int(slo[1], shi[1], 4)`, contains it. Even at three
+times the benchmark the interval is `r int(slo[3], shi[3], 4)`: here the
+sign of the interaction is not in doubt, and the sensitivity analysis adds
+little to what the confidence interval already said. That is a useful result
+to be able to report.
+
+The paper's application has the opposite outcome. For the interaction of age
+and income in the probability of a doctor visit, with poor self-assessed
+health as the benchmark, the point range stays narrow and negative even at
+three times the benchmark, but the simultaneous interval includes zero both
+at the benchmark's strength and at three times that. The interaction is too
+imprecisely estimated to establish its sign, and tripling the strength of
+the omitted variable makes little difference to that conclusion: the
+sampling uncertainty is much larger than the movement of the estimate
+across the scenarios.
+
+## What to report
+
+1. The naive AIE in the units of the application, with its standard error.
+2. The benchmark and the multiples considered.
+3. The range of implied AIEs at each multiple.
+4. The simultaneous interval for each range, and the number of bootstrap
+   resamples behind it.
+
+`summary(box)` lists the implied AIE at each corner of the box, if a reader
+wants to see which combination of directions gives which end of the range.
+
+## Limits
+
+- `apesens_aie()` covers an interaction of two continuous variables that
+  enter the model as themselves and as their product. The benchmark is one
+  further covariate.
+- The correction is exact for an omitted variable that is normally
+  distributed given the regressors, with a mean that is linear in them. The
+  paper also develops a simulation-based interval that allows other forms of
+  confounding under a stated prior; `apesens_aie_sbi()` implements it for a
+  generic design, and its help page says when a fitted model lies outside
+  what that design covers.
+
+## References
+
+Ai, C., & Norton, E. C. (2003). Interaction terms in logit and probit models.
+*Economics Letters*, 80(1), 123--129.
+
+Radean, M. (2023). ginteff: A generalized command for computing interaction
+effects. *The Stata Journal*, 23(2), 301--335.
+
+Taylor, L., Wulff, J. N., & Würtz, A. H. (in preparation). Sensitivity
+analysis of average partial and average interaction effects in probit models.

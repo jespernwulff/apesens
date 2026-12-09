@@ -1,0 +1,228 @@
+---
+title: "Why not a linear probability model?"
+description: >
+  A linear probability model and a probit can agree on the size of an effect
+  and still disagree on how fragile it is. Where the difference comes from,
+  and why the effect on the probability scale, not the probit coefficient,
+  is the right target for a sensitivity analysis.
+---
+
+<!-- Generated from why-not-lpm.Rmd.orig by precompute/precompile.R. Edit the .orig file, not this one. -->
+
+
+
+The quickest route to a sensitivity analysis for a binary outcome is to fit
+a linear probability model (LPM), that is, ordinary least squares on the 0/1
+outcome, and hand it to a tool built for linear regression, such as
+`sensemakr` (Cinelli & Hazlett, 2020). The LPM coefficient is often close to
+the probit average partial effect (APE), so the shortcut looks harmless.
+
+The paper behind `apesens` names two problems with it. First, the LPM
+coefficient can differ from the probit effect. Second, and less obviously,
+even when the two estimates are close, the two models measure the strength
+of an omitted variable on different scales, so the same benchmark describes
+different confounders. This page shows the second problem on real data and
+then uses a small simulation to explain why a probit needs a sensitivity
+analysis of its own.
+
+## Same estimate, different fragility
+
+Take the labor-supply data of the [worked example](labor-supply.html): does
+schooling raise the probability that a married woman works? Fit both models
+and ask both the same questions, with work experience as the benchmark.
+
+
+``` r
+library(apesens)
+
+data("PSID1976", package = "AER")
+mroz <- transform(PSID1976,
+  inlf     = as.integer(participation == "yes"),
+  educ     = education,
+  exper    = experience,
+  exper2   = experience^2,
+  nwifeinc = (fincome - hours * wage) / 1000,
+  kidslt6  = youngkids,
+  kidsge6  = oldkids)
+f <- inlf ~ educ + nwifeinc + exper + exper2 + age + kidslt6 + kidsge6
+bm <- list(experience = c("exper", "exper2"))
+
+# Probit, with apesens
+probit <- glm(f, family = binomial("probit"), data = mroz)
+rv     <- apesens_rv(probit, treatment = "educ")
+obs    <- apesens(probit, treatment = "educ", benchmark = bm,
+                  mode = "observable", k = 1)$envelope
+
+# Linear probability model, with sensemakr
+lpm  <- lm(f, data = mroz)
+sens <- sensemakr::sensemakr(lpm, treatment = "educ", benchmark_covariates = bm)
+```
+
+
+
+|                                                           | Probit (apesens)| LPM (sensemakr)|
+|:----------------------------------------------------------|----------------:|---------------:|
+|Effect of a year of schooling                              |            0.039|           0.038|
+|Robustness value of the estimate                           |             0.24|            0.17|
+|Robustness value of its 95% interval                       |             0.16|            0.11|
+|Share of the outcome variation that experience explains    |            0.217|           0.171|
+|Effect if an omitted variable were as strong as experience |            0.027|           0.022|
+
+
+
+
+
+The first row is the reassuring one: 0.039 against
+0.038. Every other row differs. The probit says an omitted
+variable must explain 24% of both the treatment and the outcome
+to bring the effect to zero; the LPM says 17%. Matched to
+experience, the probit effect falls to 0.027 and the LPM
+coefficient to 0.022.
+
+## Where the difference comes from
+
+Look at the fourth row. Both models were asked how much of the outcome
+experience explains, and they gave different answers:
+21.7% and 17.1%.
+
+They are answering different questions. A probit treats the yes/no outcome
+as the visible part of a continuous *propensity*: a woman works if her
+propensity to work is above a threshold. The probit measures strength as a
+share of the variation in that propensity. The LPM has no propensity. It
+measures strength as a share of the variation in the 0/1 outcome itself.
+
+<div class="plain">
+
+"An omitted variable as strong as experience" is a different variable in the
+two models, and a robustness value of 0.17 from the LPM is
+not a more cautious version of the probit's 0.24. The two
+numbers are read off different rulers.
+
+</div>
+
+Neither ruler is wrong. But if the model you report is a probit, and the
+effect you report is its APE, the sensitivity analysis should be stated on
+the probit's own scale. With a binary treatment there is a second
+difference: the probit also measures the treatment side on a latent scale
+([Binary treatments](binary-treatment.html) has an example in which the two
+robustness values differ by a factor of two).
+
+## Why a probit needs its own analysis
+
+Linear regression has a convenient property: leaving out a variable that is
+unrelated to the treatment, given the controls, does not change the
+treatment's coefficient. A
+probit does not have it. The simulation below draws 200,000 observations
+from a probit model in which the true coefficient of the treatment `t` is
+0.4, and fits the model with and without the variable `u`.
+
+
+``` r
+set.seed(2027)
+n <- 200000
+x <- rnorm(n)
+u <- rnorm(n)                     # the variable we will leave out
+
+simulate <- function(load_t, load_y) {
+  e_t <- rnorm(n); e_y <- rnorm(n)
+  t <- 0.5 * x + load_t * u + e_t
+  y <- as.integer(-0.2 + 0.4 * t + 0.5 * x + load_y * u + e_y > 0)
+  full  <- glm(y ~ t + x + u, family = binomial("probit"))
+  naive <- glm(y ~ t + x,     family = binomial("probit"))
+  ape   <- function(m) coef(m)[["t"]] * mean(dnorm(predict(m)))
+  list(t = t, naive = naive,
+       r = cor(load_y * u + e_y, load_t * u + e_t),
+       table = c(coef_with_u = coef(full)[["t"]], coef_without_u = coef(naive)[["t"]],
+                 APE_with_u  = ape(full),         APE_without_u  = ape(naive)))
+}
+
+unrelated <- simulate(load_t = 0,   load_y = 1)   # u affects the outcome only
+related   <- simulate(load_t = 0.5, load_y = 1)   # u affects treatment and outcome
+round(rbind(unrelated = unrelated$table, related = related$table), 3)
+#>           coef_with_u coef_without_u APE_with_u APE_without_u
+#> unrelated       0.401          0.283      0.097         0.097
+#> related         0.397          0.596      0.089         0.180
+```
+
+
+
+**First row: `u` is unrelated to the treatment.** The coefficient drops from
+0.40 to 0.28 when `u`
+is left out, although nothing is confounded. The reason is a convention. A
+probit fixes the variance of its error term at one. When `u` is left out it
+becomes part of the error, the error has more variance, and every
+coefficient is scaled down to compensate.
+
+The APE does not move: 0.097 both times. The APE is
+the coefficient multiplied by an average slope of the probability curve, and
+that average slope goes up by exactly the factor by which the coefficient
+went down. The paper calls the two parts the *coefficient channel* and the
+*index-density channel*; when the omitted variable is unrelated to the
+treatment (and normally distributed), they cancel.
+
+So a sensitivity analysis aimed at the probit *coefficient* would report a
+bias where the quantity researchers actually interpret has none. This is why
+`apesens` works on the probability scale.
+
+**Second row: `u` also drives the treatment.** Now the APE is really biased:
+0.180 without `u` against the true
+0.089. On top of the rescaling, the treatment
+coefficient has picked up the part of `u` that moves with the treatment. This
+remaining bias is what the package corrects.
+
+## The correction, by hand
+
+For a continuous treatment the correction is short enough to write out. It
+needs three numbers from the data and one assumption:
+
+- the naive probit coefficient of the treatment;
+- `w`, the standard deviation of the treatment once the controls are
+  accounted for;
+- `M`, the average slope of the probability curve in the naive probit;
+- and *r*, the correlation that the omitted variable creates between the
+  unexplained part of the treatment and the unexplained part of the latent
+  outcome. This is the assumption. (In the simulation we can compute it,
+  because we know `u`.)
+
+
+``` r
+naive <- related$naive
+w <- sd(resid(lm(related$t ~ x)))
+M <- mean(dnorm(predict(naive)))
+r <- related$r
+
+c(r = r,
+  APE_naive     = coef(naive)[["t"]] * M,
+  APE_corrected = (coef(naive)[["t"]] - r / (w * sqrt(1 - r^2))) * M,
+  APE_true      = related$table[["APE_with_u"]])
+#>             r     APE_naive APE_corrected      APE_true 
+#>    0.31864199    0.17988895    0.08913392    0.08917955
+```
+
+
+
+The corrected value, 0.089, is the APE of the model that
+includes `u`. This is the paper's closed-form result for a continuous
+treatment, written in terms of *r*, and it is what `apesens()` evaluates. In a real analysis nobody knows *r*, so the package lets you
+anchor it at an observed benchmark or trace the effect over a range of
+values; see [What does "as strong as" mean?](how-strong.html).
+
+## What to take from this
+
+- An LPM coefficient can be a fine summary of an effect. Its sensitivity
+  analysis still answers a question on another scale than the probit's.
+- In a probit, leaving a variable out changes the coefficients even when
+  there is no confounding. The APE is the quantity that stays put, which
+  makes it the right target.
+- `apesens` measures the strength of the omitted variable on the probit's
+  latent scale and reports the consequence where it is read: on the
+  probability scale.
+
+## References
+
+Cinelli, C., & Hazlett, C. (2020). Making sense of sensitivity: Extending
+omitted variable bias. *Journal of the Royal Statistical Society: Series B*,
+82(1), 39--67. <https://doi.org/10.1111/rssb.12348>
+
+Taylor, L., Wulff, J. N., & Würtz, A. H. (in preparation). Sensitivity
+analysis of average partial and average interaction effects in probit models.

@@ -13,3 +13,10 @@
 ^LICENSE\.md$
 ^inst/investigations$
 ^CITATION\.cff$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^precompute$
+^vignettes/articles$
+\.Rmd\.orig$
+^man/figures$

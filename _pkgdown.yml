@@ -1,0 +1,128 @@
+url: https://jespernwulff.github.io/apesens/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#0f4c5c"
+    link-color: "#0b6078"
+    base_font: {google: "IBM Plex Sans"}
+    heading_font: {google: "IBM Plex Sans"}
+    code_font: {google: "IBM Plex Mono"}
+    headings-font-weight: 600
+    border-radius: 0.3rem
+
+home:
+  title: apesens
+  description: >
+    Sensitivity analysis for omitted variables in probit models, for the
+    average partial effect and the average interaction effect. An R package.
+  sidebar:
+    structure: [links, license, citation, authors]
+
+navbar:
+  bg: primary
+  type: dark
+  structure:
+    left: [start, example, guides, reference]
+    right: [search, github]
+  components:
+    start:
+      text: Get started
+      href: articles/get-started.html
+    example:
+      text: Worked example
+      href: articles/labor-supply.html
+    guides:
+      text: Guides
+      menu:
+      - text: Why not a linear probability model?
+        href: articles/why-not-lpm.html
+      - text: What does "as strong as" mean?
+        href: articles/how-strong.html
+      - text: Binary treatments
+        href: articles/binary-treatment.html
+      - text: Interaction effects
+        href: articles/interactions.html
+    reference:
+      text: Reference
+      menu:
+      - text: Functions
+        href: reference/index.html
+      - text: Package vignettes
+        href: articles/index.html
+
+articles:
+- title: Get started
+  desc: Install apesens and run a first analysis.
+  contents:
+  - articles/get-started
+- title: Worked example
+  desc: One of the paper's applications taken through a complete analysis.
+  contents:
+  - articles/labor-supply
+- title: Guides
+  desc: What the numbers mean, and what changes with a binary treatment or an interaction.
+  contents:
+  - articles/why-not-lpm
+  - articles/how-strong
+  - articles/binary-treatment
+  - articles/interactions
+- title: Package vignettes
+  desc: The two vignettes that are installed with the package. They use simulated data and go through more of the arguments.
+  contents:
+  - apesens-intro
+  - apesens-applied-workflow
+
+reference:
+- title: Sensitivity analysis for an average partial effect
+  desc: Start here. `apesens()` takes a fitted probit, the treatment and a benchmark.
+  contents:
+  - apesens
+  - apesens_rv
+  - structural_multiples
+  - apesens_aggregate
+- title: Sampling uncertainty of a range
+  contents:
+  - simultaneous_interval
+- title: Plots
+  contents:
+  - plot.apesens_result
+  - plot_sensitivity_curve
+  - plot_sensitivity_contour
+- title: Interaction effects
+  contents:
+  - aie_glm_2way_cc
+  - apesens_aie
+  - apesens_aie_sbi
+- title: The pieces behind `apesens()`
+  desc: >
+    The functions that `apesens()` calls, for users who want to build their
+    own analysis: benchmarks, the structural calibration, the bivariate
+    probit for a binary treatment, and their bootstraps.
+  contents:
+  - benchmark_covariates
+  - benchmark_sensitivity
+  - benchmark_structural_range
+  - bootstrap_structural_range
+  - implied_structural_identity_targets
+  - implied_structural_identity_targets_group
+  - binary_fixed_r
+  - breakdown_k
+  - sensitivity_sweep
+  - ape_helpers
+  - construction_helpers
+  - multi_seed_mc
+- title: Deprecated
+  contents:
+  - apesens_rv_sim
+  - binary_structural_simulation
+  - binary_structural_simulation_grouped
+  - bootstrap_binary_structural_simulation_grouped
+- title: Package
+  contents:
+  - apesens-package
+
+footer:
+  structure:
+    left: developed_by
+    right: built_with

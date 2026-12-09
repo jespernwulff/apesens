@@ -29,3 +29,5 @@ vignettes/*.tmp.*
 
 # Dropbox/Windows transient write artifacts
 *.tmp.*
+precompute/cache/
+vignettes/articles/figures/

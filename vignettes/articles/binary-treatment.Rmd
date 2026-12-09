@@ -1,0 +1,301 @@
+---
+title: "Binary treatments"
+description: >
+  What changes when the treatment is a yes/no variable: the bivariate probit
+  behind the calculation, how to read the output, and an example from the
+  paper on race and mortgage denial.
+---
+
+<!-- Generated from binary-treatment.Rmd.orig by precompute/precompile.R. Edit the .orig file, not this one. -->
+
+
+
+Many treatments are yes/no: a program, a policy, membership of a group.
+`apesens()` detects a treatment coded 0/1 and switches to the method the
+paper develops for that case. The questions stay the same. This page
+explains what happens under the hood and goes through one of the paper's
+applications.
+
+## What is different
+
+With a binary treatment the average partial effect (APE) is the average
+difference between two predicted probabilities: the outcome with the
+treatment switched on, and with it switched off.
+
+The model now has *two* yes/no variables, the treatment and the outcome, and
+the method treats both as the visible part of a continuous propensity. An
+omitted variable that drives both propensities makes their unexplained parts
+move together. How closely they move together is the correlation *r* that
+[sums up the strength of the omitted variable](how-strong.html#one-number-r).
+
+For a given *r*, the package fits a **bivariate probit**: a model for
+treatment and outcome jointly, in which the correlation between the two
+unexplained parts is fixed at *r* instead of being estimated. The fitted
+model gives the two predicted probabilities for every observation, and their
+average difference is the implied APE. At *r* = 0 the two equations separate
+and the result is the ordinary probit APE.
+
+<div class="plain">
+
+For a continuous treatment the correction is a formula. For a binary
+treatment each assumed strength is a model fit. That is the reason this case
+takes seconds where the other takes milliseconds, and minutes for a
+bootstrap.
+
+</div>
+
+## The example: race and mortgage denial
+
+Were Black applicants more likely to be denied a mortgage than white
+applicants with the same observed finances? The data are from the Boston
+Fed study of Munnell et al. (1996), in the extract of Stock and Watson that
+ships with the `AER` package: 2,380 applications, 12% of them denied.
+
+
+``` r
+library(apesens)
+
+data("HMDA", package = "AER")
+hmda <- transform(HMDA,
+  deny   = as.integer(deny == "yes"),
+  black  = as.integer(afam == "yes"),
+  chist  = as.numeric(as.character(chist)),      # consumer credit score
+  mhist  = as.numeric(as.character(mhist)),      # mortgage credit score
+  phist  = as.integer(phist == "yes"),           # public bad credit record
+  insur  = as.integer(insurance == "yes"),       # denied mortgage insurance
+  selfem = as.integer(selfemp == "yes"),
+  lvmed  = as.integer(lvrat >= 0.8 & lvrat <= 0.95),
+  lvhigh = as.integer(lvrat > 0.95))
+
+fit <- glm(deny ~ black + pirat + hirat + lvmed + lvhigh +
+             chist + mhist + phist + insur + selfem,
+           family = binomial("probit"), data = hmda)
+
+raw_gap <- with(hmda, mean(deny[black == 1]) - mean(deny[black == 0]))
+```
+
+
+``` r
+rv <- apesens_rv(fit, treatment = "black")
+```
+
+
+``` r
+round(c(raw_gap = raw_gap, APE = rv$naive_ape, SE = rv$naive_se,
+        RV_q = rv$rv_q, RV_qa = rv$rv_qa), 3)
+#> raw_gap     APE      SE    RV_q   RV_qa 
+#>   0.191   0.066   0.019   0.201   0.099
+```
+
+
+
+The raw gap in denial rates is 19 percentage points.
+With the controls for payment and housing expense ratios, loan-to-value
+ratio, credit history, mortgage insurance and self-employment, the APE is
+0.066: a gap of about 6.6
+percentage points that the observed finances do not account for.
+
+The obvious objection is that lenders see more about creditworthiness than
+the data record. The robustness values say how strong such an unrecorded
+measure would have to be. To bring the gap to zero it would have to explain
+20% of the variation left in both propensities; to make the gap
+statistically insignificant, 10%.
+
+## A benchmark: credit history
+
+The three credit-history variables are the natural yardstick for an omitted
+measure of creditworthiness. They are named together as one group.
+
+
+``` r
+res <- apesens(fit, treatment = "black",
+               benchmark = list(`credit history` = c("chist", "mhist", "phist")),
+               k = c(1, 2), progress = FALSE)
+```
+
+
+``` r
+res
+#> 
+#> apesens — sensitivity analysis for the APE
+#> ==================================================
+#>   n         : 2380
+#>   treatment : black (binary)
+#>   benchmark : credit history = {chist, mhist, phist}  [grouped]
+#>   mode      : observable
+#>   engine    : biprobit_fixed_r
+#>               [binary T -> bivariate probit at the implied correlation]
+#>   naive APE : 0.0659  (SE 0.0188, t 3.50)
+#> 
+#>   Implied APE at k times the benchmark's latent partial R2s,
+#>   U independent of X; range over the two sign products:
+#> 
+#>       benchmark k   ape_lo ape_hi   width   ape_wc   t_wc    r2_T   r2_Y status
+#>  credit history 1 0.033152 0.1038 0.07068 0.033152 2.0075 0.08261 0.1136     ok
+#>  credit history 2 0.003136 0.1509 0.14781 0.003136 0.2204 0.16523 0.2272     ok
+#> 
+#>   See ?apesens for the three modes and bootstrap option.
+```
+
+
+
+How to read the table:
+
+- **`r2_T` and `r2_Y`** are the strengths assumed in the row. Credit history
+  explains 8% of the variation on the treatment side (how
+  race is distributed across applicants, once the other controls are
+  accounted for) and 11% of the variation left in the
+  propensity to be denied. At `k = 2` both shares are doubled.
+- **`ape_lo` and `ape_hi`** are the implied APE for the two directions in
+  which the omitted variable can push. With a binary treatment the table
+  shows both.
+- **`ape_wc`** is the one that moves the estimate toward zero, and `t_wc`
+  its *t* statistic with the benchmark's strength taken as known.
+
+If unrecorded creditworthiness were as strong as recorded credit history, in
+the direction that explains the gap, the gap would be 0.033
+instead of 0.066: about half. If it were twice as strong,
+the gap would be 0.003, which is practically zero even before
+sampling uncertainty is considered.
+
+
+``` r
+curve <- plot_sensitivity_curve(fit, treatment = "black", result = res)
+```
+
+<div class="figure">
+<img src="data:image/png;base64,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" alt="A declining curve with a shaded band. The gap is zero at r = 0.22 and the band reaches zero at r = 0.10. Points below the curve mark the credit-history benchmark at k = 1 and k = 2 on both sides of zero."  />
+<p class="caption">Implied gap in denial probability against the latent-error correlation r. Lower panel: one and two times the strength of credit history, for both directions.</p>
+</div>
+
+
+
+The benchmark at `k = 1` sits almost exactly where the 95% interval reaches
+zero (*r* = 0.10), and at `k = 2` almost
+where the estimate itself does (*r* = 0.22).
+
+## Not every strong variable is a threat
+
+Denial of mortgage insurance predicts denial of the mortgage very well. Does
+that make "something like insurance denial" a dangerous omitted variable?
+
+
+``` r
+ins <- apesens(fit, treatment = "black", benchmark = "insur",
+               k = c(1, 3), progress = FALSE)
+```
+
+
+``` r
+ins$envelope[, c("benchmark", "k", "r2_T", "r2_Y", "ape_wc")]
+#>   benchmark k        r2_T      r2_Y     ape_wc
+#> 1     insur 1 0.002592010 0.1119277 0.05996484
+#> 2     insur 3 0.007776029 0.3357830 0.04860513
+```
+
+
+
+No. Insurance denial explains 11% of the outcome side but
+only 0.3% of the treatment side: it is almost unrelated to
+race. An omitted variable has to be related to *both* to bias the effect.
+Even at three times this benchmark the gap is 0.049.
+
+## How sure are we?
+
+The ranges above are point estimates. The benchmark's strength is estimated
+from the same data, and the bootstrap carries that into an interval by
+refitting everything in each resample. For a binary treatment this means
+several bivariate probit fits per resample, so it takes a while; `n_cores`
+spreads the work.
+
+
+``` r
+res1 <- apesens(fit, treatment = "black",
+                benchmark = list(`credit history` = c("chist", "mhist", "phist")),
+                k = 1, progress = FALSE)
+set.seed(1)
+boot <- apesens(fit, treatment = "black",
+                benchmark = list(`credit history` = c("chist", "mhist", "phist")),
+                k = 1, bootstrap = TRUE, n_boot = 500, n_cores = 4,
+                progress = FALSE)
+sim <- apesens_simultaneous(res1, boot)
+```
+
+
+``` r
+sim[, c("benchmark", "k", "range_lo", "range_hi", "int_lo", "int_hi",
+        "level", "n_boot", "n_incomplete")]
+#>       benchmark k range_lo range_hi    int_lo int_hi level n_boot n_incomplete
+#>  credit history 1  0.03315   0.1038 -0.008092 0.1451  0.95    500            0
+```
+
+
+
+`apesens_simultaneous()` returns an interval for the whole range, both
+directions included: [−0.008, 0.145] with 500 resamples.
+The paper, with 3,000 resamples, reports [−0.011, 0.148]. Zero is inside
+the interval: once the sampling error is counted, an omitted variable as
+strong as credit history is enough to put the sign of the gap in doubt.
+
+## Two cautions
+
+<div class="careful">
+
+**"As strong as the benchmark" means "explains as much", not "has the same
+coefficients".** For a binary treatment the package matches the benchmark's
+two shares. An omitted variable with the same *coefficients* as the
+benchmark need not have those shares, for two reasons the paper gives. The
+benchmark's shares come from probits that leave the omitted variable out.
+And its outcome-side share is measured given the *observed* yes/no
+treatment, whereas the omitted variable's share is defined given the
+*latent* treatment propensity. In the paper's simulations the difference is
+small for a weak confounder and substantial for a moderate one. Read `k` as
+a yardstick for strength, not as a statement about coefficients.
+
+</div>
+
+<div class="careful">
+
+**The robustness values are not comparable with those of a linear
+probability model.** A linear model measures both sides on the scale of the
+0/1 variables; the bivariate probit measures both on latent scales.
+
+</div>
+
+
+``` r
+lpm <- lm(deny ~ black + pirat + hirat + lvmed + lvhigh +
+            chist + mhist + phist + insur + selfem, data = hmda)
+sens <- sensemakr::sensemakr(lpm, treatment = "black")
+round(rbind(probit = c(estimate = rv$naive_ape, RV_q = rv$rv_q, RV_qa = rv$rv_qa),
+            LPM    = unlist(sens$sensitivity_stats[, c("estimate", "rv_q", "rv_qa")])), 3)
+#>        estimate  RV_q RV_qa
+#> probit    0.066 0.201 0.099
+#> LPM       0.084 0.095 0.058
+```
+
+
+
+Here the two models do not even agree on the estimate
+(0.066 and 0.084), and the robustness value
+of the probit is twice that of the linear model. See
+[Why not a linear probability model?](why-not-lpm.html).
+
+## In code
+
+Everything on this page is one function with different arguments. A binary
+treatment has a single way of matching a benchmark, so `mode` and `cor_XU`
+play no role; the treatment must be coded 0/1. `binary_fixed_r()` gives
+direct access to the fit at a strength you choose yourself.
+
+## References
+
+Munnell, A. H., Tootell, G. M. B., Browne, L. E., & McEneaney, J. (1996).
+Mortgage lending in Boston: Interpreting HMDA data. *American Economic
+Review*, 86(1), 25--53.
+
+Stock, J. H., & Watson, M. W. (2007). *Introduction to Econometrics* (2nd
+ed.). Addison Wesley.
+
+Taylor, L., Wulff, J. N., & Würtz, A. H. (in preparation). Sensitivity
+analysis of average partial and average interaction effects in probit models.
