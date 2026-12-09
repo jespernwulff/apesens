@@ -26,7 +26,7 @@ Description: Procedure for omitted-variable sensitivity analysis targeting the
     apesens_aie() gives its range over a loading box calibrated to a
     benchmark covariate, with a simultaneous bootstrap interval, and
     apesens_aie_sbi() a simulation-based sensitivity interval.
-URL: https://github.com/jespernwulff/apesens
+URL: https://jespernwulff.github.io/apesens/, https://github.com/jespernwulff/apesens
 BugReports: https://github.com/jespernwulff/apesens/issues
 Depends: R (>= 4.0.0)
 Imports:
