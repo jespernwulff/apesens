@@ -82,7 +82,7 @@ test_that("apesens_aie_sbi rejects malformed input", {
 
 test_that("apesens_aie_sbi qrf estimator runs when ranger is available", {
   skip_if_not_installed("ranger")
-  corpus <- build_aie_sbi_corpus(N = 200L, n_per = 600L,
+  corpus <- build_aie_sbi_corpus(N = 200L, n_per = 800L,
                                   seed = 1L, verbose = FALSE)
   set.seed(20260526L)
   n <- 800

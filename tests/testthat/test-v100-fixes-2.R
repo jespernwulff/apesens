@@ -371,7 +371,7 @@ test_that("the simulation-based AIE interval does not depend on the units of the
   ## simulated in standardized variables: with one interacted variable
   ## multiplied by 10 the posterior median, put back on the same scale, was
   ## 3.6 times the one for standardized data.
-  corpus <- build_aie_sbi_corpus(N = 400L, n_per = 500L, seed = 7L)
+  corpus <- build_aie_sbi_corpus(N = 400L, n_per = 1500L, seed = 7L)
   set.seed(31); n <- 1500
   X1 <- rnorm(n); X2 <- rnorm(n)
   W <- 0.3 * X1 + sqrt(1 - 0.09) * rnorm(n)

@@ -47,10 +47,19 @@ apesens(fit, treatment, benchmark,
     \code{\link{implied_structural_identity_targets_group}}.
     \code{mode = "structural_strict"} is single-variable only for continuous
     T. For binary T a single group is supported in every mode.}
-  \item{cor_XU}{Numeric vector. User's prior range over Cor(U, benchmark).
+  \item{cor_XU}{Numeric vector. User's prior range over the correlation
+    between the omitted variable \eqn{U} and the part of the benchmark that
+    the other control variables do not explain (the residual of the
+    benchmark from its regression on them; the treatment is not among
+    them). This is not the correlation with the benchmark
+    itself: if \eqn{U} is unrelated to the other control variables,
+    \eqn{Cor(U, X_j)} is this number times
+    \eqn{sd(residual) / sd(X_j)}, so a prior stated for
+    \eqn{Cor(U, X_j)} is divided by that ratio before it is passed.
     The procedure reports the implied APE for each value in the grid.
     Default \code{c(0, 0.1, 0.2, 0.3)}. Each entry is one scalar prior; for
-    a grouped benchmark it applies to every member. A prior that differs by
+    a grouped benchmark it applies to every member, whose residual is taken
+    on the control variables outside the group. A prior that differs by
     member is a \emph{list} of named vectors, one per prior, e.g.
     \code{list(c(X1 = 0.3, X2 = 0.1))}; the names of a plain numeric vector
     are not used (a warning says so when they are names of group members).
@@ -103,7 +112,12 @@ apesens(fit, treatment, benchmark,
     (continuous T); not used for binary T.}
   \item{cap_r2}{Cap on the partial-R-squared targets (default 0.95). It
     is not applied to an exact structural solution under the
-    closed-form engine, which is evaluated at its own coordinate.}
+    closed-form engine, which is evaluated at its own coordinate. In
+    \code{mode = "observable"} a multiple at which \eqn{k} times a
+    partial \eqn{R^2} of the benchmark lies between the cap and one is
+    evaluated at the cap and flagged (column \code{capped}); when the
+    product reaches one the row is flagged and has no value (\code{NA}),
+    because no omitted variable has that strength.}
   \item{group_interpretation}{For grouped structural-equivalence
     (continuous T): \code{"structural"} (default) or
     \code{"observable"}.}

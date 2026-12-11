@@ -25,7 +25,8 @@
       and is uncorrelated with the benchmark.}
     \item{\code{"structural_range"} (Mode 3, the default)}{as Mode 2,
       over a user-supplied range of correlations between the confounder
-      and the benchmark (\code{cor_XU}); returns the implied APE range.}
+      and the part of the benchmark that the other control variables do not
+      explain (\code{cor_XU}); returns the implied APE range.}
   }
   For a binary treatment every mode uses one anchoring, \eqn{k} times the
   benchmark's latent partial \eqn{R^2}s, and the implied APE is evaluated

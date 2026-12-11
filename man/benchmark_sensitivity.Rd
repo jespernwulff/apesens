@@ -43,7 +43,11 @@ print_benchmark_summary(bench_wc, naive_ape, naive_se, alpha = 0.05)
     \code{k_T = k_Y = k}, or a list of \code{c(k_T, k_Y)} for asymmetric.}
   \item{signs}{Sign-pair list.}
   \item{seed}{RNG seed for the construction.}
-  \item{cap_r2}{Cap on k * R^2_bench.}
+  \item{cap_r2}{Cap on k * R^2_bench (default 0.95). A product between
+    the cap and one is evaluated at the cap and flagged in the column
+    \code{capped}. When the product reaches one, on either leg, the row
+    is flagged and has \code{NA} values: no omitted variable has that
+    strength.}
   \item{vcov_fun}{Covariance-estimator function.}
   \item{engine}{Evaluation engine for continuous treatments:
     \code{"closed_form"} (default) evaluates the implied APE

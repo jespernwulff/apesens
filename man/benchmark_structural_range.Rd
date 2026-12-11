@@ -2,7 +2,8 @@
 \alias{benchmark_structural_range}
 \title{Structural-Equivalence Sensitivity Over a Cor(U, X) Prior Range (Mode 3)}
 \description{
-  For each value of Cor(U, benchmark) in the supplied grid and each
+  For each value in the supplied grid of correlations between \eqn{U}
+  and the benchmark's residual on the other control variables, and each
   multiplier \code{k}, computes the implied (R^2_T, R^2_Y) targets under
   the structural-identity assumption and evaluates the implied APE
   at those targets (closed form by default; see \code{engine}). Returns
@@ -54,8 +55,10 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
     \code{\link{implied_structural_identity_targets_group}} to give the
     implied structural targets for a hypothetical single confounder as
     strong as the bundle.}
-  \item{cor_XU_grid}{Numeric vector. User-supplied prior range for
-    Cor(U, X_j).}
+  \item{cor_XU_grid}{Numeric vector. User-supplied prior range for the
+    correlation between \eqn{U} and the residual of \eqn{X_j} from its
+    regression on the other control variables (see \code{cor_XU} in
+    \code{\link{apesens}}).}
   \item{k}{Strength multipliers, applied to both legs. The benchmark's
     loadings are recovered under each \code{k}; infeasible cells
     get \code{NA} and a \code{status}.}

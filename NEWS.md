@@ -1,5 +1,98 @@
 # apesens NEWS
 
+## apesens 1.0.1 (2026-12-11)
+
+Corrections found by checking the package against independent
+implementations of the procedures in the paper that accompanies it.
+Results for a continuous treatment are unchanged, except that an
+observable-strength multiple that no omitted variable can have now has no
+value. Results for a binary treatment change in the seventh decimal, and
+by more only where 1.0.0 stopped short of the maximum (first section).
+
+### Binary treatment: the fit at a fixed correlation
+
+* The likelihood is now maximised in a parametrisation that does not
+  depend on the units or the location of the regressors, and every fit is
+  brought to the maximum. Two defects of 1.0.0 go with that.
+    - With regressors on very different scales every cell could come back
+      as `optim_stalled`, without a value. Example (n = 190): one
+      regressor multiplied by 10,000, another divided by 1,000 and shifted
+      by 50. None of the 17 correlations tried had a value; all now equal
+      the results in the original units to 2e-08.
+    - At a correlation close to zero the optimizer could return its start
+      values, so the cell showed (almost) the naive APE; the 1.0.0 entry
+      lists this under "Not changed, and known". Against an independent
+      maximiser (another bivariate normal routine and another optimizer;
+      54 cells in four data sets) 1.0.0 was off by more than 1e-04 in 5
+      cells, all at a correlation of at most 0.002 in absolute value, by
+      up to 0.0011 (0.016 standard errors). Every cell now agrees to
+      2e-07. Low-birth-weight data, treatment `smoke`, r = 0.002: 0.1322
+      in 1.0.0, 0.1312 now.
+* What changes. In the cases checked (mortgage denial, job training, low
+  birth weight, synthetic) every full-sample result at a benchmark
+  multiple moves by less than 1e-06; the correlations those multiples
+  imply are 0.009 or more in absolute value, larger than that of the cell
+  quoted above, which is a fit at a correlation chosen for the check. In
+  a bootstrap of the low-birth-weight example (500 resamples,
+  2,996 cells) 143 cells, all at a correlation below 0.005 in absolute
+  value, move by more than 1e-04 (at most 0.0023), each to a higher
+  likelihood; 2,690 cells move by less than 1e-06. Of the 704 fits
+  compared one by one none has a likelihood lower than in 1.0.0 by more
+  than 1e-08.
+* A fit needs fewer evaluations of the likelihood (26 to 46 against 130
+  to 160 on the mortgage-denial data). The standard error takes as long
+  as before.
+
+### Observable strength: multiples that no omitted variable can have
+
+* `apesens(mode = "observable")` and `benchmark_sensitivity()`: when `k`
+  times a partial R2 of the benchmark reaches one, 1.0.0 evaluated the
+  row at `cap_r2` (0.95) and flagged it `capped`, so the row showed a
+  number that read as the result for that multiple. Such a row now has
+  `NA` values (still flagged), and the printed table says why. A product
+  between `cap_r2` and one is evaluated at the cap and flagged, as before.
+* `breakdown_k()` does not search beyond the largest multiple at which
+  both products stay below one. When the estimate survives up to that
+  bound it returns `k = Inf` with status
+  `"not_broken_below_inadmissible"` and the bound as `k_inadmissible`.
+  Labor-supply data, benchmark `kidslt6`, significance criterion,
+  `k_max = 30`: 1.0.0 returned 12.6, a multiple at which the outcome-side
+  partial R2 would be 1.77; the bound is 7.1, and the estimate stays
+  significant below it.
+
+### Simulation-based interval for the AIE
+
+* `apesens_aie_sbi()` warns when the number of observations of the fit
+  differs by more than a quarter from the sample size the corpus was
+  simulated with (`n_per`). The interval is calibrated for samples of
+  that size: build the corpus with `n_per` equal to the number of
+  observations of the fit.
+* `build_aie_sbi_corpus()` left the caller's random-number stream in the
+  state its `seed` had set. It now restores the stream.
+
+### Documentation: what `cor_XU` is
+
+* `cor_XU` is the correlation between the omitted variable and the part
+  of the benchmark that the other control variables do not explain (the
+  residual of the benchmark from its regression on them; the treatment is
+  not among them), as in the paper. The
+  help pages and the README called it the correlation with the benchmark.
+  The two differ by the factor sd(residual) / sd(benchmark), so a prior
+  meant for the correlation with the benchmark itself is divided by that
+  ratio before it is passed. In a simulated design in which the ratio is
+  0.63, passing the correlation with the benchmark gave an implied APE up
+  to 15% off the truth at `k = 2`; with the correlation on the residual
+  scale the error was below 1%. No result changes. The line printed
+  above a structural table now reads `Cor(U, residual of <benchmark>)`.
+
+### Tests
+
+* 44 new expectations (`test-v101-fixes.R`): the binary fit in three sets
+  of units, reference values for the low-birth-weight cells, multiples
+  that reach one, the corpus size warning and the random-number stream.
+  The suite has 1,289 expectations. `MASS`, whose low-birth-weight data
+  one of the new tests uses, is listed in `Suggests`.
+
 ## apesens 1.0.0 (2026-12-07)
 
 Corrections after a review of 0.9.3, and a new `apesens_aie()` (first

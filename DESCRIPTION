@@ -1,8 +1,8 @@
 Package: apesens
 Type: Package
 Title: Sensitivity Analysis for Average Partial Effects in Probit Models
-Version: 1.0.0
-Date: 2026-12-07
+Version: 1.0.1
+Date: 2026-12-11
 Authors@R: person(given = c("Jesper", "N."),
                   family = "Wulff",
                   email = "jwulff@econ.au.dk",
@@ -36,6 +36,7 @@ Imports:
     graphics,
     grDevices
 Suggests:
+    MASS,
     sandwich,
     ranger,
     pbapply,

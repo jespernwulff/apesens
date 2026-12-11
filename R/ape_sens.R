@@ -1280,6 +1280,12 @@ benchmark_sensitivity <- function(Y, T_vec, X_design, naive_fit,
       a_capped      <- min(a_raw, cap_r2)
       b_star_capped <- min(b_star_raw, cap_r2)
       capped <- (a_raw > cap_r2) || (b_star_raw > cap_r2)
+      ## After 1.0.0: when k times a partial R2 of the benchmark reaches one,
+      ## no omitted variable has that strength (both scaled partial R2s must
+      ## be strictly below one). The row is kept, flagged as capped, without
+      ## a value; it used to show the value at cap_r2. A product between
+      ## cap_r2 and one is evaluated at cap_r2 and flagged, as before.
+      inadmissible <- isTRUE(a_raw >= 1) || isTRUE(b_star_raw >= 1)
       for (sg in signs) {
         idx <- idx + 1L
         res <- .eval_one_query(basis, a_capped, b_star_capped,
@@ -1288,6 +1294,12 @@ benchmark_sensitivity <- function(Y, T_vec, X_design, naive_fit,
                                 vcov_fun = vcov_fun,
                                 engine = engine,
                                 naive_fit = naive_fit)
+        if (inadmissible) {
+          for (cl in intersect(c("ape", "se", "t", "delta_aug", "se_coef",
+                                 "se_full"), names(res))) {
+            res[[cl]] <- NA_real_
+          }
+        }
         rows[[idx]] <- cbind(
           data.frame(
             benchmark = bn,
@@ -4351,6 +4363,13 @@ breakdown_k <- function(benchmark_name,
     a      <- min(a_raw, cap_r2)
     b_star <- min(b_star_raw, cap_r2)
     cap_active <- (a_raw > cap_r2) || (b_star_raw > cap_r2)
+    ## After 1.0.0: no value where k times a partial R2 of the benchmark
+    ## reaches one (see benchmark_sensitivity()).
+    if (isTRUE(a_raw >= 1) || isTRUE(b_star_raw >= 1)) {
+      return(list(ape = NA_real_, se = NA_real_, a = a, b_star = b_star,
+                  s_T = NA_integer_, s_Y = NA_integer_,
+                  cap_active = cap_active))
+    }
     apes <- numeric(length(signs))
     ses  <- numeric(length(signs))
     for (j in seq_along(signs)) {
@@ -4418,6 +4437,16 @@ breakdown_k <- function(benchmark_name,
   ## "not_broken_within_k_max".
   k_probes <- sort(unique(c(k_probes[k_probes > 0 & k_probes <= k_max],
                             k_max)))
+  ## After 1.0.0: multiples at which k times a partial R2 of the benchmark
+  ## reaches one are not examined (no omitted variable has that strength);
+  ## the largest admissible multiple is probed in their place. A search that
+  ## ends there without a breakdown has its own status.
+  k_adm <- 1 / max(r2_T_b, r2_Y_b, 0)
+  hit_adm <- is.finite(k_adm) && any(k_probes >= k_adm)
+  if (hit_adm) {
+    k_probes <- sort(unique(c(k_probes[k_probes < k_adm],
+                              k_adm * (1 - 1e-8))))
+  }
   k_lo <- 0
   k_hi <- NA_real_
   for (k_try in k_probes) {
@@ -4434,8 +4463,11 @@ breakdown_k <- function(benchmark_name,
     }
   }
   if (is.na(k_hi)) {
-    return(list(k = Inf, status = "not_broken_within_k_max",
+    return(list(k = Inf,
+                status = if (hit_adm) "not_broken_below_inadmissible"
+                         else "not_broken_within_k_max",
                 criterion = criterion, alpha = alpha, k_max = k_max,
+                k_inadmissible = k_adm,
                 naive_ape = ape_naive, naive_se = se_naive))
   }
 
@@ -4650,6 +4682,29 @@ breakdown_k <- function(benchmark_name,
     stats::coef(suppressWarnings(stats::glm.fit(X, T_, family = fam))))
 }
 
+## After 1.0.0: linear maps th = A u under which the columns of Z A_Z and
+## X A_X are orthogonal with mean square one (from the QR decompositions).
+## The fixed-correlation likelihood is maximised over u, so the search and its
+## convergence checks do not depend on the units and locations of the
+## regressors. Identity when a design is not of full column rank.
+.fixed_r_precondition <- function(Z, X) {
+  one <- function(M) {
+    k <- ncol(M)
+    q <- qr(M)
+    R <- if (q$rank == k && all(q$pivot == seq_len(k))) {
+      qr.R(q) / sqrt(nrow(M))
+    } else NULL
+    Ri <- if (is.null(R)) NULL
+          else tryCatch(backsolve(R, diag(k)), error = function(e) NULL)
+    if (is.null(Ri) || !all(is.finite(Ri))) {
+      return(list(A = diag(k), Ai = diag(k)))
+    }
+    list(A = Ri, Ai = R)
+  }
+  z <- one(Z); x <- one(X)
+  list(AZ = z$A, AZi = z$Ai, AX = x$A, AXi = x$Ai)
+}
+
 ## Y, T_ binary; X includes the intercept if the user's model has one.
 .fit_biprobit_fixed_r <- function(Y, T_, X, r, start = NULL, se = TRUE,
                                   cluster = NULL) {
@@ -4672,9 +4727,33 @@ breakdown_k <- function(benchmark_name,
     cbind(Z * (q1 * ga), X * (q2 * gb))
   }
   gr <- function(th) -colSums(score_i(th))
+  ## After 1.0.0: the search runs over u, with th = A u (see
+  ## .fixed_r_precondition()). The maximum is the same. On regressors in raw
+  ## units (one around 130, say) BFGS over th could return its start values
+  ## or stop short of the maximum with convergence code 0, and the score
+  ## threshold below, which was applied to th, did not see it: the cell then
+  ## showed a value up to a few thousandths away from the maximum-likelihood
+  ## APE.
+  pre <- .fixed_r_precondition(Z, X)
+  to_th <- function(u) c(drop(pre$AZ %*% u[idx1]), drop(pre$AX %*% u[idx2]))
+  to_u <- function(th) c(drop(pre$AZi %*% th[idx1]), drop(pre$AXi %*% th[idx2]))
+  nll_u <- function(u) nll(to_th(u))
+  score_u <- function(u) {
+    S <- score_i(to_th(u))
+    cbind(S[, idx1, drop = FALSE] %*% pre$AZ, S[, idx2, drop = FALSE] %*% pre$AX)
+  }
+  gr_u <- function(u) {
+    g <- gr(to_th(u))
+    c(drop(crossprod(pre$AZ, g[idx1])), drop(crossprod(pre$AX, g[idx2])))
+  }
+  ## The objective is scaled by the number of observations: its Hessian in u
+  ## is then of order one, which is what BFGS starts from (it needs about a
+  ## fifth of the evaluations it needed over th).
+  n_obs <- length(Y)
   fit_from <- function(st) {
-    stats::optim(st, nll, gr, method = "BFGS",
-                 control = list(maxit = 2000L, reltol = 1e-10))
+    stats::optim(st, nll_u, gr_u, method = "BFGS",
+                 control = list(maxit = 2000L, reltol = 1e-12,
+                                fnscale = n_obs))
   }
   ## After 0.9.3: is the returned point a stationary point of the likelihood?
   ## Two things were found to go wrong without a signal (convergence code 0):
@@ -4687,48 +4766,57 @@ breakdown_k <- function(benchmark_name,
   ##     |r| in small samples: largest score component per observation of
   ##     1e-3 to 7e-3, implied APE off by up to 0.002).
   ## An ordinary optimum has a largest score component per observation of
-  ## 1e-4 or less (1e-8 to 5e-5 in the package's test designs and
-  ## applications). A fit above 1e-3 is finished with Newton steps (b); if
+  ## 1e-4 or less. A fit above 1e-3 is finished with Newton steps (b); if
   ## that fails it is repeated by continuation in r (a); if that fails too,
-  ## it is reported as stalled, without a value.
-  n_obs <- length(Y)
-  score_max <- function(th) {
-    g <- tryCatch(gr(th), error = function(e) NA_real_)
+  ## it is reported as stalled, without a value. After 1.0.0 the score is
+  ## the one with respect to u, so the threshold has the same meaning
+  ## whatever the units of the regressors.
+  score_max <- function(u) {
+    g <- tryCatch(gr_u(u), error = function(e) NA_real_)
     if (all(is.finite(g))) max(abs(g)) else Inf
   }
-  stationary <- function(th) score_max(th) <= 1e-3 * n_obs
-  num_hess <- function(th) {
-    d <- length(th); H <- matrix(0, d, d); h <- 1e-5 * pmax(abs(th), 1e-2)
+  stationary <- function(u) score_max(u) <= 1e-3 * n_obs
+  num_hess <- function(u) {
+    d <- length(u); H <- matrix(0, d, d); h <- 1e-5 * pmax(abs(u), 1e-2)
     for (j in seq_len(d)) {
       e <- rep(0, d); e[j] <- h[j]
-      H[j, ] <- (gr(th + e) - gr(th - e)) / (2 * h[j])
+      H[j, ] <- (gr_u(u + e) - gr_u(u - e)) / (2 * h[j])
     }
     (H + t(H)) / 2
   }
   ## Newton steps with step halving; never accepts an increase of the
-  ## negative log-likelihood.
-  polish <- function(th) {
-    f_cur <- nll(th)
-    if (!is.finite(f_cur)) return(list(par = th, value = f_cur))
+  ## negative log-likelihood. Stops when the Newton decrement g' H^{-1} g is
+  ## at most 1e-10 (a distance of 1e-5 standard errors). Where the Hessian
+  ## gives no descent direction the outer product of the scores is used.
+  polish <- function(u) {
+    f_cur <- nll_u(u)
+    if (!is.finite(f_cur)) return(list(par = u, value = f_cur))
     for (it in seq_len(10L)) {
-      g <- tryCatch(gr(th), error = function(e) NA_real_)
+      g <- tryCatch(gr_u(u), error = function(e) NA_real_)
       if (!all(is.finite(g)) || max(abs(g)) <= 1e-7 * n_obs) break
-      H <- tryCatch(num_hess(th), error = function(e) NULL)
+      H <- tryCatch(num_hess(u), error = function(e) NULL)
       stp <- if (is.null(H) || !all(is.finite(H))) NULL
              else tryCatch(solve(H, g), error = function(e) NULL)
+      if (!is.null(stp) && all(is.finite(stp)) && sum(g * stp) > 0 &&
+          sum(g * stp) <= 1e-10) break
+      if (is.null(stp) || !all(is.finite(stp)) || sum(g * stp) <= 0) {
+        S <- tryCatch(score_u(u), error = function(e) NULL)
+        stp <- if (is.null(S) || !all(is.finite(S))) NULL
+               else tryCatch(solve(crossprod(S), g), error = function(e) NULL)
+      }
       if (is.null(stp) || !all(is.finite(stp))) break
       lam <- 1; moved <- FALSE
       for (hh in seq_len(12L)) {
-        th_new <- th - lam * stp
-        f_new <- tryCatch(nll(th_new), error = function(e) NA_real_)
+        u_new <- u - lam * stp
+        f_new <- tryCatch(nll_u(u_new), error = function(e) NA_real_)
         if (is.finite(f_new) && f_new <= f_cur) {
-          th <- th_new; f_cur <- f_new; moved <- TRUE; break
+          u <- u_new; f_cur <- f_new; moved <- TRUE; break
         }
         lam <- lam / 2
       }
       if (!moved) break
     }
-    list(par = th, value = f_cur)
+    list(par = u, value = f_cur)
   }
   ## optim() result at the current r, finished by Newton steps if needed;
   ## NULL when no stationary point is reached.
@@ -4740,7 +4828,7 @@ breakdown_k <- function(benchmark_name,
     o$par <- pol$par; o$value <- pol$value
     o
   }
-  opt <- fit_from(start)
+  opt <- fit_from(to_u(start))
   stalled <- FALSE
   if (opt$convergence == 0L && !stationary(opt$par)) {
     fin <- finish(opt)
@@ -4751,7 +4839,7 @@ breakdown_k <- function(benchmark_name,
       ## each fit started at the previous one.
       r_target <- r
       m_steps <- max(2L, as.integer(ceiling(abs(r_target) / 0.1)))
-      th_c <- .fixed_r_start(Y, T_, X)
+      th_c <- to_u(.fixed_r_start(Y, T_, X))
       ok_path <- TRUE
       for (j in seq_len(m_steps)) {
         r_j <- r_target * j / m_steps
@@ -4764,7 +4852,44 @@ breakdown_k <- function(benchmark_name,
       if (ok_path) opt <- o_j else stalled <- TRUE
     }
   }
-  th <- opt$par
+  ## After 1.0.0: every fit that is kept is brought to the maximum. The
+  ## distance from it is measured by g' B^{-1} g, with B the outer product of
+  ## the scores: about the squared distance in standard errors, whatever the
+  ## parametrisation. While it exceeds 1e-8 (1e-4 standard errors) a step
+  ## B^{-1} g is taken (one pass over the data each); a fit these steps do
+  ## not finish goes to the Newton steps of polish(). No step can lower the
+  ## log-likelihood.
+  if (!stalled && is.finite(opt$value)) {
+    u_cur <- opt$par; f_cur <- opt$value; d2 <- Inf
+    for (it in seq_len(6L)) {
+      S <- tryCatch(score_u(u_cur), error = function(e) NULL)
+      if (is.null(S) || !all(is.finite(S))) break
+      g <- -colSums(S)
+      stp <- tryCatch(solve(crossprod(S), g), error = function(e) NULL)
+      if (is.null(stp) || !all(is.finite(stp))) break
+      d2 <- sum(g * stp)
+      if (d2 <= 1e-8) break
+      lam <- 1; moved <- FALSE
+      for (hh in seq_len(8L)) {
+        u_new <- u_cur - lam * stp
+        f_new <- tryCatch(nll_u(u_new), error = function(e) NA_real_)
+        if (is.finite(f_new) && f_new <= f_cur) {
+          u_cur <- u_new; f_cur <- f_new; moved <- TRUE; break
+        }
+        lam <- lam / 2
+      }
+      if (!moved) break
+    }
+    if (d2 > 1e-8) {
+      pol <- polish(u_cur)
+      if (is.finite(pol$value) && pol$value <= f_cur) {
+        u_cur <- pol$par; f_cur <- pol$value
+      }
+    }
+    opt$par <- u_cur; opt$value <- f_cur
+  }
+  u_hat <- opt$par
+  th <- to_th(u_hat)
   names(th) <- c(colnames(Z), paste0("T:", colnames(X)))
   bT <- th[1L]; bX <- th[2L:(p + 1L)]
   xb <- drop(X %*% bX)
@@ -4783,14 +4908,14 @@ breakdown_k <- function(benchmark_name,
     return(out)
   }
   if (se) {
-    S <- score_i(th)
-    ## Hessian by central differences of the analytic score; sandwich vcov.
-    d <- length(th); H <- matrix(0, d, d); h <- 1e-5 * pmax(abs(th), 1e-2)
-    for (j in seq_len(d)) {
-      e <- rep(0, d); e[j] <- h[j]
-      H[j, ] <- (gr(th + e) - gr(th - e)) / (2 * h[j])
-    }
-    H <- (H + t(H)) / 2
+    ## Sandwich vcov; Hessian by central differences of the analytic score.
+    ## After 1.0.0 scores, Hessian and the gradient of the APE are all taken
+    ## with respect to u: the standard error is the same function of the
+    ## data, but it no longer loses digits (or a direction, through the
+    ## generalised inverse) when the regressors are on very different scales.
+    S <- score_u(u_hat)
+    d <- length(th)
+    H <- num_hess(u_hat)
     Hi <- tryCatch(solve(H), error = function(e) .ginv_sym(H))
     meat <- if (is.null(cluster)) {
       crossprod(S)
@@ -4803,6 +4928,7 @@ breakdown_k <- function(benchmark_name,
     d1 <- stats::dnorm(xb + bT); d0 <- stats::dnorm(xb)
     g[1L] <- mean(d1)
     g[2L:(p + 1L)] <- colMeans(X * (d1 - d0))
+    g <- c(drop(crossprod(pre$AZ, g[idx1])), drop(crossprod(pre$AX, g[idx2])))
     out$se_coef <- sqrt(drop(t(g) %*% V %*% g))
     ## v0.9.3: add the sampling error of the average over the regressors
     ## (population APE). theta_hat - theta = sum_i { g' H^{-1} s_i +
@@ -5643,7 +5769,7 @@ print.apesens_result <- function(x, digits = 4, ...) {
       cat(sprintf("  Implied APE across %d cor_XU prior(s):\n",
                   length(x$cor_XU_grid)))
     } else {
-      cat(sprintf("  Implied APE under Cor(U, %s) in [%g, %g]:\n",
+      cat(sprintf("  Implied APE under Cor(U, residual of %s) in [%g, %g]:\n",
                   cor_label, min(x$cor_XU_grid), max(x$cor_XU_grid)))
     }
     if (isTRUE(x$bootstrap)) {
@@ -5676,6 +5802,13 @@ print.apesens_result <- function(x, digits = 4, ...) {
               "r2_T_ach", "r2_Y_ach", "capped")
     cols <- intersect(cols, colnames(x$envelope))
     print(x$envelope[, cols], row.names = FALSE, digits = digits)
+    ## After 1.0.0: say why a multiple has no value.
+    if (!is.null(x$envelope$capped) && !is.null(x$envelope$ape) &&
+        any(x$envelope$capped & is.na(x$envelope$ape))) {
+      cat("\n  No value (NA): at that multiple k times the benchmark's partial R2\n")
+      cat("  with the treatment or with the outcome reaches one, so no omitted\n")
+      cat("  variable has that strength.\n")
+    }
   } else {
     if (isTRUE(x$bootstrap)) {
       cat("  Strict structural identity (assumes X \u22a5 U;\n")

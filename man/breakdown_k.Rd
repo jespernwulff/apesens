@@ -77,6 +77,11 @@ breakdown_k(benchmark_name, Y, T_vec, X_design, naive_fit,
   \eqn{R^2}s). Other statuses: \code{"already_broken"} (\code{k = 0}:
   the criterion already holds for the naive estimate),
   \code{"not_broken_within_k_max"} (\code{k = Inf}),
+  \code{"not_broken_below_inadmissible"} (\code{k = Inf}: the search
+  ended at the largest multiple at which \eqn{k} times the benchmark's
+  partial \eqn{R^2}s stays below one, returned as
+  \code{k_inadmissible}; larger multiples describe no omitted variable
+  and are not examined),
   \code{"uniroot_failed"} and \code{"naive_eval_failed"}
   (\code{k = NA}).
 }

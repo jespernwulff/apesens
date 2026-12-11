@@ -58,24 +58,23 @@ latent_benchmark_r2(fit, treatment, benchmark)
   \eqn{R^2_T \ge 1} or \eqn{R^2_Y \ge 1} is inadmissible and is returned
   with \code{NA} values and \code{status = "inadmissible"}.
 
-  \strong{Fits that do not reach a maximum.} Each fit is checked for
-  stationarity (the score at the returned parameters). Two things can go
-  wrong while the optimizer reports convergence. At a latent correlation
-  close to one the start values can lie where the bivariate probability
-  underflows, and the optimizer returns them unchanged. At a correlation
-  close to zero in a small sample it can stop a few iterations short of
-  the maximum. A fit that fails the check is finished with Newton steps;
-  if that does not help it is repeated by continuation, walking the
-  correlation up from zero in small steps; if that also fails the row has
-  \code{status = "optim_stalled"} and \code{NA} values.
+  \strong{How the likelihood is maximised.} The search runs in a
+  parametrisation in which the regressors of each equation are replaced
+  by orthogonal columns of unit mean square, so the result does not
+  depend on the units or the location of the regressors. Every fit is
+  then brought to the maximum: while its distance from it (the score in
+  the metric of the scores' outer product, about the squared distance in
+  standard errors) exceeds 1e-8, further steps are taken, and none of them
+  can lower the likelihood.
 
-  The check has a threshold (a largest score component of 1e-3 per
-  observation). At a correlation very close to zero (below about 0.01 in
-  absolute value) with regressors on raw scales, the optimizer can return
-  its start values with a score below that threshold; the row then shows
-  the naive APE without the small correction the coordinate implies (an
-  error of at most the size of that correction). Centring and scaling the
-  regressors before fitting the probit avoids this.
+  \strong{Fits that do not reach a maximum.} At a latent correlation
+  close to one the start values can lie where the bivariate probability
+  underflows, and the optimizer returns them unchanged while it reports
+  convergence. A fit whose score is not close to zero is therefore
+  finished with Newton steps; if that does not help it is repeated by
+  continuation, walking the correlation up from zero in small steps; if
+  that also fails the row has \code{status = "optim_stalled"} and
+  \code{NA} values.
   \code{status = "optim_did_not_converge"} means that the optimizer
   stopped at its iteration limit; the value is reported and is unreliable.
 

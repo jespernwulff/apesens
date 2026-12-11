@@ -51,7 +51,8 @@ apesens_aggregate(fit, treatment, confounder_list,
     differ from \code{apesens(mode = "structural_range")} even for a
     single confounder, and it can return a value at a multiple that
     \code{apesens} reports as infeasible.}
-  \item{cor_XU}{Numeric prior for Cor(U, benchmark), applied uniformly.
+  \item{cor_XU}{Numeric prior for the correlation between \eqn{U} and a
+    benchmark's residual on the other control variables, applied uniformly.
     It does not enter the recovery of the benchmarks' strengths, which
     is done at \code{cor_XU = 0}; it enters only through the factor
     \eqn{1 - \rho^2} on the aggregate confounder's variance given the

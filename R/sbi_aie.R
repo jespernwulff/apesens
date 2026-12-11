@@ -123,6 +123,9 @@
 build_aie_sbi_corpus <- function(N = 10000L, n_per = 2000L,
                                   n_cores = 1L,
                                   seed = 1L, verbose = FALSE) {
+  ## After 1.0.0: the corpus is drawn from `seed`; the caller's
+  ## random-number stream is left as it was (it used to be reset).
+  .keep_callers_rng()
   prior <- .sample_dgp_prior_aie(N, seed = seed)
   worker <- function(i) {
     ## After 0.9.3: the per-simulation seed is wrapped into the integer
@@ -406,6 +409,21 @@ apesens_aie_sbi <- function(fit, interaction_vars, benchmark,
   var2 <- interaction_vars[2L]
   if (!(benchmark %in% names(stats::coef(fit)))) {
     stop("benchmark '", benchmark, "' not a covariate in the fit.")
+  }
+  ## After 1.0.0: the spread of the posterior includes the sampling error of
+  ## the features at the corpus's sample size, so the interval is calibrated
+  ## for samples of that size. Say so when the fit has another size.
+  n_fit <- tryCatch(stats::nobs(fit), error = function(e) NA_real_)
+  n_cor <- corpus$n_per
+  if (is.numeric(n_cor) && length(n_cor) == 1L && is.finite(n_cor) &&
+      is.finite(n_fit) && (n_fit < 0.8 * n_cor || n_fit > 1.25 * n_cor)) {
+    warning(sprintf(paste0(
+      "The corpus was simulated with n_per = %d observations per sample ",
+      "and the fit has %d. The interval is calibrated for samples of the ",
+      "corpus's size (too narrow for a smaller sample, too wide for a ",
+      "larger one): build the corpus with n_per equal to the number of ",
+      "observations of the fit."),
+      as.integer(n_cor), as.integer(n_fit)), call. = FALSE)
   }
   if (benchmark %in% c(var1, var2)) {
     stop("benchmark must not be one of the interaction variables.")

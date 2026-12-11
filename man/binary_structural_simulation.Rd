@@ -54,7 +54,8 @@ bootstrap_binary_structural_simulation(fit, treatment, benchmark,
   \item{fit}{Fitted glm probit object with a binary treatment.}
   \item{treatment, benchmark}{Names of the treatment and benchmark covariates
     in \code{model.matrix(fit)}.}
-  \item{cor_XU_grid}{User's prior range for Cor(U, benchmark).}
+  \item{cor_XU_grid}{User's prior range for the correlation between
+    \eqn{U} and the benchmark's residual on the other control variables.}
   \item{k}{Strength multipliers (k = 1 means "structurally identical").}
   \item{signs}{Sign-pair list controlling the direction of U's influence on
     T and Y.}
@@ -77,8 +78,8 @@ bootstrap_binary_structural_simulation(fit, treatment, benchmark,
 \section{Assumptions}{
   Linear-additive latent index, structural identity
   (\eqn{\gamma_U = k\gamma}, \eqn{\pi_U = s_T k \pi}), and
-  \eqn{X_{-j} \perp U}. The supplied \code{cor_XU} specifies Cor(X_j, U)
-  only.
+  \eqn{X_{-j} \perp U}. The supplied \code{cor_XU} is the correlation
+  of \eqn{U} with the residual of \eqn{X_j} on the other control variables.
 }
 \seealso{
   \code{\link{apesens}}, \code{\link{implied_structural_identity_targets}}.

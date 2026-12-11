@@ -61,7 +61,9 @@ implied_structural_identity_targets(benchmark_name, Y, T_vec, X_design,
     \code{X_design}.}
   \item{Y, T_vec, X_design}{Response, treatment, design.}
   \item{naive_fit}{Pre-fitted naive probit. Refit internally if NULL.}
-  \item{cor_XU}{User's prior on Cor(U, X_j). Default 0
+  \item{cor_XU}{User's prior on the correlation between \eqn{U} and the
+    residual of \eqn{X_j} from its regression on the other control variables
+    (see \code{cor_XU} in \code{\link{apesens}}). Default 0
     (strict X-independent case).}
   \item{k}{Strength multiplier (k=1 = structurally identical to X_j). For a
     continuous treatment the loadings are recovered under this \code{k}.}
@@ -117,7 +119,8 @@ Statuses: \code{"k_rho_singular"}
   The strict-independence assumption (\code{cor_XU = 0}) is brittle in
   applied work because users typically include \eqn{X_j} as a control
   \emph{because} it correlates with potential confounders. For applied
-  use, supply a user-prior range over Cor(U, X_j) via
+  use, supply a prior range for the correlation of \eqn{U} with the
+  residual of \eqn{X_j} on the other control variables via
   \code{\link{benchmark_structural_range}} or \code{\link{apesens}}.
 }
 \seealso{

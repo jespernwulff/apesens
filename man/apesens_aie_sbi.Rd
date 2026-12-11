@@ -49,7 +49,10 @@ apesens_aie_sbi(fit, interaction_vars, benchmark,
 \arguments{
   \item{N}{Integer; number of DGPs to simulate for the corpus.
     Recommended: 5,000-20,000 for applied use.}
-  \item{n_per}{Sample size per simulated DGP. Default 2000.}
+  \item{n_per}{Sample size per simulated DGP. Default 2000. The interval
+    is calibrated for samples of this size, so set it to the number of
+    observations of the fit; \code{apesens_aie_sbi()} warns when the two
+    differ by more than a quarter.}
   \item{n_cores}{If \code{> 1}, parallelise the corpus build via
     PSOCK. Each worker loads the apesens namespace.}
   \item{seed}{Integer RNG seed for the prior draw and per-DGP

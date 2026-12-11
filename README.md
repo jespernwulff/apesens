@@ -39,7 +39,7 @@ print(res)
 
 `smoke` is a binary treatment. The table has one row per multiple `k`: the implied APE if an omitted confounder had `k` times the benchmark's latent partial R^2 with the treatment and with the outcome. `ape_lo` and `ape_hi` are the range over the two possible signs of the confounding, and `ape_wc` is the value on the side that moves the estimate toward zero. A binary treatment has one way of anchoring at the benchmark, so `mode` and `cor_XU` play no role (see `?apesens`, section "Binary treatments"); the treatment must be coded 0/1.
 
-For a continuous treatment the default is a structural calibration, with a prior range for the correlation between the benchmark and the omitted confounder:
+For a continuous treatment the default is a structural calibration, with a prior range for the correlation between the omitted confounder and the part of the benchmark that the other control variables do not explain:
 
 ```r
 fit_c <- glm(type ~ glu + bmi + age + ped + npreg + bp + skin,
@@ -127,7 +127,7 @@ Mode 1, observable strength (`mode = "observable"`). Assumption-light, the sense
 
 Mode 2, strict structural identity (`mode = "structural_strict"`). Assumes X_j is independent of U, that U is the only omitted variable, that U enters linearly, and that U is oriented like X_j (the same signs of the two loadings). Returns the APE implied by a U whose loadings are `k` times those of X_j.
 
-Mode 3, generalized structural (`mode = "structural_range"`, the default). The user supplies a prior range for Cor(U, X_j); the procedure returns the implied APE range across that prior, for either orientation of U.
+Mode 3, generalized structural (`mode = "structural_range"`, the default). The user supplies a prior range for the correlation between U and the residual of X_j on the other control variables; the procedure returns the implied APE range across that prior, for either orientation of U.
 
 The multiple `k` is not on the same scale in the three modes: Mode 1 multiplies partial R^2s, Modes 2 and 3 multiply loadings, under which the partial R^2s grow roughly with `k` squared. A binary treatment has one anchoring, at `k` times the benchmark's latent partial R^2s.
 
@@ -161,7 +161,7 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 ## Status
 
-Version 1.0.0. What has been checked: the test suite has 1245 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
+Version 1.0.1. What has been checked: the test suite has 1289 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
 Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions recover the benchmark at `k = 1` and scale, not under the proposed multiple.
 

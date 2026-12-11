@@ -130,7 +130,7 @@ print(res_struct)
 #>   engine    : closed_form
 #>   naive APE : 0.1384  (SE 0.0051, t 27.15)
 #> 
-#>   Implied APE under Cor(U, X1) in [0, 0.3]:
+#>   Implied APE under Cor(U, residual of X1) in [0, 0.3]:
 #>   (worst-case-toward-zero across sign branches, range across cor_XU)
 #> 
 #>  benchmark k   ape_lo ape_hi   width cells_ok cells
@@ -207,7 +207,7 @@ print(res_grp_struct)
 #>   engine    : closed_form
 #>   naive APE : 0.1384  (SE 0.0051, t 27.15)
 #> 
-#>   Implied APE under Cor(U, group {SES}) in [0, 0.2]:
+#>   Implied APE under Cor(U, residual of group {SES}) in [0, 0.2]:
 #>   (worst-case-toward-zero across sign branches, range across cor_XU)
 #> 
 #>  benchmark k  ape_lo ape_hi    width cells_ok cells
