@@ -36,7 +36,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,7 +134,7 @@ built from, see <code><a href="../articles/apesens-intro.html">vignette("apesens
 <h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jespernwulff/apesens" class="external-link">apesens</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jespernwulff.github.io/apesens/">apesens</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2027</span><span class="op">)</span></span></code></pre></div>
 <p>We use a small synthetic example designed to mimic a typical applied
 scenario: a binary outcome (think “patient mortality”), a continuous
@@ -239,7 +239,7 @@ truth.</p>
 <span><span class="co">#&gt;   engine    : closed_form</span></span>
 <span><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Implied APE under Cor(U, X1) in [0, 0.3]:</span></span>
+<span><span class="co">#&gt;   Implied APE under Cor(U, residual of X1) in [0, 0.3]:</span></span>
 <span><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  benchmark k   ape_lo ape_hi   width cells_ok cells</span></span>
@@ -319,7 +319,7 @@ applied to the group’s contribution to the index):</p>
 <span><span class="co">#&gt;   engine    : closed_form</span></span>
 <span><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Implied APE under Cor(U, group {SES}) in [0, 0.2]:</span></span>
+<span><span class="co">#&gt;   Implied APE under Cor(U, residual of group {SES}) in [0, 0.2]:</span></span>
 <span><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  benchmark k  ape_lo ape_hi    width cells_ok cells</span></span>

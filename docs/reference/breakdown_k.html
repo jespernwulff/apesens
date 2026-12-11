@@ -30,7 +30,7 @@ Uses upward probing on \(k\) until the criterion is first violated,
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -195,6 +195,13 @@ Uses upward probing on \(k\) until the criterion is first violated,
   the criterion already holds for the naive estimate),</p>
 <p></p>
 <p><code>"not_broken_within_k_max"</code> (<code>k = Inf</code>),</p>
+<p></p>
+<p><code>"not_broken_below_inadmissible"</code> (<code>k = Inf</code>: the search
+  ended at the largest multiple at which \(k\) times the benchmark's
+  partial \(R^2\)s stays below one, returned as</p>
+<p></p>
+<p><code>k_inadmissible</code>; larger multiples describe no omitted variable
+  and are not examined),</p>
 <p></p>
 <p><code>"uniroot_failed"</code> and <code>"naive_eval_failed"</code></p>
 

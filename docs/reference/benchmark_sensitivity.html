@@ -28,7 +28,7 @@ Mode 1 of apesens (mode = &quot;observable&quot; with a
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,11 @@ Mode 1 of apesens (mode = &quot;observable&quot; with a
 <dd><p>RNG seed for the construction.</p></dd>
 
   <dt>cap_r2</dt>
-<dd><p>Cap on k * R^2_bench.</p></dd>
+<dd><p>Cap on k * R^2_bench (default 0.95). A product between
+    the cap and one is evaluated at the cap and flagged in the column
+    <code>capped</code>. When the product reaches one, on either leg, the row
+    is flagged and has <code>NA</code> values: no omitted variable has that
+    strength.</p></dd>
 
   <dt>vcov_fun</dt>
 <dd><p>Covariance-estimator function.</p></dd>

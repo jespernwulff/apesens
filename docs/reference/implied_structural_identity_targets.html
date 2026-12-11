@@ -88,7 +88,7 @@ What is identified. The procedure identifies the
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -202,7 +202,9 @@ What is identified. The procedure identifies the
 <dd><p>Pre-fitted naive probit. Refit internally if NULL.</p></dd>
 
   <dt>cor_XU</dt>
-<dd><p>User's prior on Cor(U, X_j). Default 0
+<dd><p>User's prior on the correlation between \(U\) and the
+    residual of \(X_j\) from its regression on the other control variables
+    (see <code>cor_XU</code> in <code><a href="apesens.html">apesens</a></code>). Default 0
     (strict X-independent case).</p></dd>
 
   <dt>k</dt>
@@ -277,7 +279,8 @@ Statuses: <code>"k_rho_singular"</code>
     <p>The strict-independence assumption (<code>cor_XU = 0</code>) is brittle in
   applied work because users typically include \(X_j\) as a control
   <em>because</em> it correlates with potential confounders. For applied
-  use, supply a user-prior range over Cor(U, X_j) via
+  use, supply a prior range for the correlation of \(U\) with the
+  residual of \(X_j\) on the other control variables via
   <code><a href="benchmark_structural_range.html">benchmark_structural_range</a></code> or <code><a href="apesens.html">apesens</a></code>.</p>
     </div>
     <div class="section level2">

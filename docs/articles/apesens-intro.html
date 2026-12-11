@@ -36,7 +36,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,7 @@ see <code><a href="../articles/apesens-applied-workflow.html">vignette("apesens-
 <h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jespernwulff/apesens" class="external-link">apesens</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jespernwulff.github.io/apesens/">apesens</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span></code></pre></div>
 <p>We simulate a small data set (<span class="math inline">\(n =
 2000\)</span>) with one observed control <span class="math inline">\(X_1\)</span> and one omitted confounder <span class="math inline">\(U\)</span>. To make the question concrete, <span class="math inline">\(U\)</span> is constructed to be <em>structurally
@@ -413,7 +413,7 @@ prior</strong></td>
 </table>
 <p>For robust standard errors, most functions above take a
 <code>vcov_fun</code> argument for the covariance of the probit
-coefficients (for example <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). With clustered
+coefficients (for example <code><a href="https://sandwich.R-Forge.R-project.org/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). With clustered
 data use the bootstrap with <code>cluster</code>.</p>
 </div>
 <div class="section level2">

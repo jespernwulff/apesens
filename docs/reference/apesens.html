@@ -24,7 +24,7 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,10 +129,19 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     T. For binary T a single group is supported in every mode.</p></dd>
 
   <dt>cor_XU</dt>
-<dd><p>Numeric vector. User's prior range over Cor(U, benchmark).
+<dd><p>Numeric vector. User's prior range over the correlation
+    between the omitted variable \(U\) and the part of the benchmark that
+    the other control variables do not explain (the residual of the
+    benchmark from its regression on them; the treatment is not among
+    them). This is not the correlation with the benchmark
+    itself: if \(U\) is unrelated to the other control variables,
+    \(Cor(U, X_j)\) is this number times
+    \(sd(residual) / sd(X_j)\), so a prior stated for
+    \(Cor(U, X_j)\) is divided by that ratio before it is passed.
     The procedure reports the implied APE for each value in the grid.
     Default <code>c(0, 0.1, 0.2, 0.3)</code>. Each entry is one scalar prior; for
-    a grouped benchmark it applies to every member. A prior that differs by
+    a grouped benchmark it applies to every member, whose residual is taken
+    on the control variables outside the group. A prior that differs by
     member is a <em>list</em> of named vectors, one per prior, e.g.
     <code>list(c(X1 = 0.3, X2 = 0.1))</code>; the names of a plain numeric vector
     are not used (a warning says so when they are names of group members).
@@ -205,7 +214,12 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
   <dt>cap_r2</dt>
 <dd><p>Cap on the partial-R-squared targets (default 0.95). It
     is not applied to an exact structural solution under the
-    closed-form engine, which is evaluated at its own coordinate.</p></dd>
+    closed-form engine, which is evaluated at its own coordinate. In
+    <code>mode = "observable"</code> a multiple at which \(k\) times a
+    partial \(R^2\) of the benchmark lies between the cap and one is
+    evaluated at the cap and flagged (column <code>capped</code>); when the
+    product reaches one the row is flagged and has no value (<code>NA</code>),
+    because no omitted variable has that strength.</p></dd>
 
   <dt>group_interpretation</dt>
 <dd><p>For grouped structural-equivalence
@@ -418,7 +432,7 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
 <span class="r-out co"><span class="r-pr">#&gt;</span>   engine    : closed_form</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   naive APE : 0.1664  (SE 0.0108, t 15.35)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Implied APE under Cor(U, X1) in [0, 0.2]:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Implied APE under Cor(U, residual of X1) in [0, 0.2]:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   (worst-case-toward-zero across sign branches, range across cor_XU)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  benchmark k   ape_lo   ape_hi  width cells_ok cells</span>

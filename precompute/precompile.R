@@ -6,7 +6,7 @@
 # home page, `index.md`) that already contains the code, its output and its
 # figures; pkgdown then only formats that file.
 #
-# Usage, from the package root, with apesens 1.0.0 first on the library path:
+# Usage, from the package root, with the released apesens first on the library path:
 #
 #     Rscript precompute/precompile.R                # every *.Rmd.orig
 #     Rscript precompute/precompile.R labor-supply   # one or more, by name
@@ -48,7 +48,11 @@ knit_one <- function(name, orig) {
     collapse   = TRUE,
     comment    = "#>",
     fig.path   = paste0("figures/", name, "-"),
-    cache.path = paste0(file.path(root, "precompute", "cache", name), "/"),
+    # One cache per package version: knitr's cache does not know which
+    # version of apesens computed a chunk.
+    cache.path = paste0(file.path(root, "precompute", "cache",
+                                  paste0("apesens_", utils::packageVersion("apesens")),
+                                  name), "/"),
     fig.width  = 7,
     fig.height = 5,
     dpi        = 144,

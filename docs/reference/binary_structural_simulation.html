@@ -42,7 +42,7 @@ apesens does not call it."><meta property="og:image" content="https://jespernwul
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,7 +151,8 @@ apesens does not call it."><meta property="og:image" content="https://jespernwul
     in <code>model.matrix(fit)</code>.</p></dd>
 
   <dt>cor_XU_grid</dt>
-<dd><p>User's prior range for Cor(U, benchmark).</p></dd>
+<dd><p>User's prior range for the correlation between
+    \(U\) and the benchmark's residual on the other control variables.</p></dd>
 
   <dt>k</dt>
 <dd><p>Strength multipliers (k = 1 means "structurally identical").</p></dd>
@@ -195,8 +196,8 @@ apesens does not call it."><meta property="og:image" content="https://jespernwul
     <h2 id="assumptions">Assumptions<a class="anchor" aria-label="anchor" href="#assumptions"></a></h2>
     <p>Linear-additive latent index, structural identity
   (\(\gamma_U = k\gamma\), \(\pi_U = s_T k \pi\)), and
-  \(X_{-j} \perp U\). The supplied <code>cor_XU</code> specifies Cor(X_j, U)
-  only.</p>
+  \(X_{-j} \perp U\). The supplied <code>cor_XU</code> is the correlation
+  of \(U\) with the residual of \(X_j\) on the other control variables.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

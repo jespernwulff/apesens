@@ -16,7 +16,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,8 @@
     <dt><code>"structural_range"</code> (Mode 3, the default)</dt>
 <dd><p>as Mode 2,
       over a user-supplied range of correlations between the confounder
-      and the benchmark (<code>cor_XU</code>); returns the implied APE range.</p></dd>
+      and the part of the benchmark that the other control variables do not
+      explain (<code>cor_XU</code>); returns the implied APE range.</p></dd>
 
   
 </dl><p>For a binary treatment every mode uses one anchoring, \(k\) times the
@@ -151,7 +152,7 @@
     <p>Analytic standard errors treat the confounder's strength (the benchmark
   multiple) as known. For a continuous treatment a robust covariance of
   the probit coefficients enters through <code>vcov_fun</code> (for example
-  <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). A benchmark's strength is itself estimated:
+  <code><a href="https://sandwich.R-Forge.R-project.org/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). A benchmark's strength is itself estimated:
   <code>bootstrap = TRUE</code> re-estimates it in every resample, and with
   <code>cluster</code> whole clusters are resampled, which is the recommended
   route for clustered data.</p>

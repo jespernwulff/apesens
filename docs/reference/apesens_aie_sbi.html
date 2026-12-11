@@ -52,7 +52,7 @@ for a given application.'><meta property="og:image" content="https://jespernwulf
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,7 +149,10 @@ for a given application.</p>
     Recommended: 5,000-20,000 for applied use.</p></dd>
 
   <dt>n_per</dt>
-<dd><p>Sample size per simulated DGP. Default 2000.</p></dd>
+<dd><p>Sample size per simulated DGP. Default 2000. The interval
+    is calibrated for samples of this size, so set it to the number of
+    observations of the fit; <code>apesens_aie_sbi()</code> warns when the two
+    differ by more than a quarter.</p></dd>
 
   <dt>n_cores</dt>
 <dd><p>If <code>&gt; 1</code>, parallelise the corpus build via

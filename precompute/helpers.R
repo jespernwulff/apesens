@@ -2,7 +2,7 @@
 
 # The articles must be computed with the released code, not with another
 # version of apesens that happens to be installed.
-.site_version <- "1.0.0"
+.site_version <- "1.0.1"
 if (as.character(utils::packageVersion("apesens")) != .site_version)
   stop("The articles are written for apesens ", .site_version, "; found ",
        utils::packageVersion("apesens"), " in ", find.package("apesens"), ".")

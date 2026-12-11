@@ -143,7 +143,11 @@ experience have also picked up part of what the omitted variable does. "The
 same coefficients" must therefore be worked out under an assumption about
 that correlation, and nobody knows it.
 The package asks for a set of values to consider, `cor_XU`, and returns the
-*range* of implied effects across them.
+*range* of implied effects across them. `cor_XU` is the correlation between
+the omitted variable and the part of the benchmark that the other control
+variables do not explain. For a grouped benchmark such as experience and its
+square it applies to every member, whose residual is taken on the control
+variables outside the group.
 
 
 ``` r
@@ -161,7 +165,7 @@ str
 #>   engine    : closed_form
 #>   naive APE : 0.0394  (SE 0.0073, t 5.41)
 #> 
-#>   Implied APE under Cor(U, group {experience}) in [-0.2, 0.2]:
+#>   Implied APE under Cor(U, residual of group {experience}) in [-0.2, 0.2]:
 #>   (worst-case-toward-zero across sign branches, range across cor_XU)
 #> 
 #>   benchmark k  ape_lo  ape_hi  width cells_ok cells
@@ -172,7 +176,7 @@ str
 
 
 
-With correlations between the omitted variable and experience from −0.2 to
+With `cor_XU` from −0.2 to
 0.2, the implied APE lies between 0.018 and 0.029.
 The package evaluates both directions in which the omitted variable can
 push; the table shows the one that lowers the schooling estimate, because
@@ -272,8 +276,8 @@ sm[, c("cor_XU", "k_zero", "k_max", "limit")]
 
 - **`k_zero`** is the multiple at which the implied APE reaches zero:
   1.3 to 2.2 times the
-  benchmark, depending on the correlation (1.6 when the
-  omitted variable is uncorrelated with experience).
+  benchmark, depending on the correlation (1.6 when
+  `cor_XU` is zero).
 - **`k_max`** is the largest multiple that is possible at all:
   1.4 to 2.6
   (1.8 at a correlation of zero).
@@ -372,8 +376,8 @@ The paper's advice on reporting, applied to this example:
 1. **The effect in its own units.** 0.039 per year of
    schooling (SE 0.007).
 2. **The benchmark, the multiple and the direction.** Experience and its
-   square; `k = 1`; the direction that lowers the estimate; correlations
-   with the benchmark from −0.2 to 0.2.
+   square; `k = 1`; the direction that lowers the estimate; `cor_XU`
+   from −0.2 to 0.2.
 3. **The range of implied effects**, [0.018, 0.029], which shows
    how far the estimate moves across the assumptions.
 4. **A sampling interval for that range**,

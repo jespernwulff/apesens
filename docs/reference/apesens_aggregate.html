@@ -34,7 +34,7 @@ Continuous treatment only."><meta property="og:image" content="https://jespernwu
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -146,7 +146,8 @@ Continuous treatment only."><meta property="og:image" content="https://jespernwu
     <code>apesens</code> reports as infeasible.</p></dd>
 
   <dt>cor_XU</dt>
-<dd><p>Numeric prior for Cor(U, benchmark), applied uniformly.
+<dd><p>Numeric prior for the correlation between \(U\) and a
+    benchmark's residual on the other control variables, applied uniformly.
     It does not enter the recovery of the benchmarks' strengths, which
     is done at <code>cor_XU = 0</code>; it enters only through the factor
     \(1 - \rho^2\) on the aggregate confounder's variance given the

@@ -147,8 +147,8 @@ multiple `k` does not mean the same thing in each.
 | | The omitted variable ... | `k` multiplies | You also supply |
 |---|---|---|---|
 | `mode = "observable"` | *explains* as much as the benchmark | the two shares | nothing |
-| `mode = "structural_range"` (default) | *matters* as much: it has the benchmark's coefficients in the model that contains both | the coefficients | `cor_XU`, values for its correlation with the benchmark |
-| `mode = "structural_strict"` | as above, is uncorrelated with the benchmark and pushes the way the benchmark does (one benchmark variable only) | the coefficients | nothing |
+| `mode = "structural_range"` (default) | *matters* as much: it has the benchmark's coefficients in the model that contains both | the coefficients | `cor_XU`, values for its correlation with the part of the benchmark that the other control variables do not explain |
+| `mode = "structural_strict"` | as above, is uncorrelated with that part of the benchmark and pushes the way the benchmark does (one benchmark variable only) | the coefficients | nothing |
 | Binary treatment | *explains* as much as the benchmark, on latent scales | the two shares | nothing |
 
 **Observable strength** is the simplest to state and needs the fewest

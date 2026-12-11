@@ -48,7 +48,7 @@ apesens uses both for every binary treatment: the coordinate
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -171,23 +171,22 @@ apesens uses both for every binary treatment: the coordinate
   decouple and the naive APE is recovered. A coordinate with
   \(R^2_T \ge 1\) or \(R^2_Y \ge 1\) is inadmissible and is returned
   with <code>NA</code> values and <code>status = "inadmissible"</code>.</p>
-<p><strong>Fits that do not reach a maximum.</strong> Each fit is checked for
-  stationarity (the score at the returned parameters). Two things can go
-  wrong while the optimizer reports convergence. At a latent correlation
+<p><strong>How the likelihood is maximised.</strong> The search runs in a
+  parametrisation in which the regressors of each equation are replaced
+  by orthogonal columns of unit mean square, so the result does not
+  depend on the units or the location of the regressors. Every fit is
+  then brought to the maximum: while its distance from it (the score in
+  the metric of the scores' outer product, about the squared distance in
+  standard errors) exceeds 1e-8, further steps are taken, and none of them
+  can lower the likelihood.</p>
+<p><strong>Fits that do not reach a maximum.</strong> At a latent correlation
   close to one the start values can lie where the bivariate probability
-  underflows, and the optimizer returns them unchanged. At a correlation
-  close to zero in a small sample it can stop a few iterations short of
-  the maximum. A fit that fails the check is finished with Newton steps;
-  if that does not help it is repeated by continuation, walking the
-  correlation up from zero in small steps; if that also fails the row has
-  <code>status = "optim_stalled"</code> and <code>NA</code> values.</p>
-<p>The check has a threshold (a largest score component of 1e-3 per
-  observation). At a correlation very close to zero (below about 0.01 in
-  absolute value) with regressors on raw scales, the optimizer can return
-  its start values with a score below that threshold; the row then shows
-  the naive APE without the small correction the coordinate implies (an
-  error of at most the size of that correction). Centring and scaling the
-  regressors before fitting the probit avoids this.
+  underflows, and the optimizer returns them unchanged while it reports
+  convergence. A fit whose score is not close to zero is therefore
+  finished with Newton steps; if that does not help it is repeated by
+  continuation, walking the correlation up from zero in small steps; if
+  that also fails the row has <code>status = "optim_stalled"</code> and
+  <code>NA</code> values.
   <code>status = "optim_did_not_converge"</code> means that the optimizer
   stopped at its iteration limit; the value is reported and is unreliable.</p>
 <p><strong>Scale of \(k\).</strong> <code><a href="apesens.html">apesens()</a></code> scales the benchmark's
@@ -240,11 +239,11 @@ apesens uses both for every binary treatment: the coordinate
 <span class="r-in"><span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu">latent_benchmark_r2</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"T_"</span>, <span class="st">"X1"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">binary_fixed_r</span><span class="op">(</span><span class="va">fit</span>, <span class="st">"T_"</span>, r2_T <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">b</span><span class="op">[[</span><span class="st">"r2_T"</span><span class="op">]</span><span class="op">]</span>, r2_Y <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">b</span><span class="op">[[</span><span class="st">"r2_Y"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        r2_T       r2_Y sign_prod          r       ape         se         t</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.2247476 0.07020433         1  0.1412319 0.2093077 0.02227481  9.396608</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.2247476 0.07020433        -1 -0.1412319 0.3743781 0.02097720 17.846903</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.2247476 0.07020433         1  0.1412319 0.2093077 0.02227481  9.396609</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.2247476 0.07020433        -1 -0.1412319 0.3743780 0.02097720 17.846900</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       ci_lo     ci_hi status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1656499 0.2529655     ok</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.3332635 0.4154927     ok</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.1656499 0.2529656     ok</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.3332635 0.4154926     ok</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
