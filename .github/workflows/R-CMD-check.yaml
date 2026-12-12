@@ -1,8 +1,9 @@
 # R CMD check on Linux, macOS and Windows.
 # Derived from https://github.com/r-lib/actions/tree/v2/examples (check-standard).
 # NOT_CRAN is set so that the tests behind skip_on_cran() run as well.
-# The macOS job runs on an Intel runner; for Apple silicon add a line with
-# os: macos-latest to the matrix.
+# The macOS job runs on Apple silicon (macos-latest). An Intel runner is not
+# used: the R setup installs tools with Homebrew, which has stopped building
+# packages for Intel Macs.
 on:
   push:
     branches: [main]
@@ -19,11 +20,14 @@ jobs:
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
+    # A job normally takes 4 to 15 minutes.
+    timeout-minutes: 30
+
     strategy:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-26-intel, r: 'release'}
+          - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
