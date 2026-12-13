@@ -161,7 +161,7 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 ## Status
 
-Version 1.0.1. What has been checked: the test suite has 1289 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
+Version 1.0.2. What has been checked: the test suite has 1363 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
 Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` and the deprecated functions recover the benchmark at `k = 1` and scale, not under the proposed multiple.
 

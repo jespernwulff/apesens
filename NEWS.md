@@ -1,5 +1,90 @@
 # apesens NEWS
 
+## apesens 1.0.2 (2026-12-13)
+
+Two corrections to how results are summarised: the table that `apesens()`
+prints with `bootstrap = TRUE` (`$envelope`), and `plot()` of a result with
+`mode = "structural_strict"`. No per-cell value changes: results without
+bootstrap are unchanged, and so is the per-cell table of a bootstrap result
+(`$details`, with the per-resample values), which `plot()` and
+`apesens_simultaneous()` read.
+
+### Bootstrap tables: no interval where the full sample has no value
+
+* With `bootstrap = TRUE` the table showed an interval for a multiple of the
+  benchmark that the full sample cannot evaluate: a structural multiple that
+  is infeasible, or a multiple at which `k` times a partial R2 reaches one.
+  The interval came from the resamples in which the multiple happened to be
+  evaluable, a selected subset, and nothing in the output said so. `plot()`
+  and `apesens_simultaneous()` have never drawn or reported an interval
+  there. Now a row has an interval exactly where the same call without
+  bootstrap has a value; the others are `NA`, with a note under the table.
+  This holds for the three modes and for a binary treatment. Examples:
+    - Labor-supply data (`AER::PSID1976`), effect of schooling, experience
+      and its square as grouped benchmark, priors from -0.2 to 0.2, 200
+      resamples: at `k = 3` no prior has a solution on the branch toward
+      zero in the full sample, so the call without bootstrap shows no
+      range. 1.0.1 printed [-0.039, 0.181]; on the branch toward zero that
+      rested on 27 resamples at one prior.
+    - Same data, other family income as benchmark,
+      `mode = "structural_strict"`, 100 resamples: `k = 3` is infeasible in
+      the full sample. 1.0.1 printed 0.249 with the interval [0.091, 0.631],
+      from 22 resamples.
+    - A binary treatment at a multiple whose implied partial R2 with the
+      treatment is 1.02 (simulated, 80 resamples): 1.0.1 printed
+      [-0.319, 0.708], from 36 and 37 resamples.
+* In `mode = "structural_range"` a row's bootstrap range now rests on the
+  cells (prior, sign branch, solution) that have a value in the full sample.
+  Cells without one no longer enter, so a row in which some cells have no
+  value in the full sample can change. Labor-supply example above at
+  `k = 2`, where 2 of the 5 priors have a value on the branch toward zero:
+  [-0.029, 0.130] in 1.0.1, [-0.025, 0.116] now. A row in which every cell
+  has a value in the full sample is unchanged.
+* The bootstrap table has new columns. Every mode: `n_boot`, the number of
+  resamples asked for. A row that is one cell (`mode = "observable"` with a
+  continuous treatment, `mode = "structural_strict"`): `n_boot_ok`, the
+  number of resamples with a value. A row that is a range
+  (`mode = "structural_range"`, binary treatment): `n_boot_min`, the
+  smallest such number over the row's cells. From the full sample:
+  `cells_ok` and `cells` (`mode = "structural_range"`), `status`
+  (`mode = "structural_strict"`, binary treatment), `capped`
+  (`mode = "observable"`). The existing columns keep their names and
+  positions.
+* The printed table shows the counts and says, only where it applies, which
+  rows have no interval, which have a value on part of the prior grid only,
+  and which have resamples without a value.
+* A bootstrap call now evaluates the full sample once as well, which takes
+  as long as the same call without bootstrap.
+
+### `plot()` with `mode = "structural_strict"`
+
+* A strict-mode result has one value per multiple, on the benchmark's own
+  sign branch. `plot()` selected rows and resamples by sign branch all the
+  same, as it does for a range. Two consequences, both corrected:
+    - When one multiple was infeasible and the benchmark's own branch moves
+      the estimate away from zero, the multiples that do have a value were
+      left out of the plot and of the returned table.
+    - With `boot`, the interval used only the resamples in which the
+      benchmark's own branch moves the estimate toward zero, when there
+      was at least one. With a weak benchmark, whose branch differs between
+      resamples, that is a selected subset. Example (simulated, n = 600,
+      40 resamples, `k = 2`): value 0.218, interval drawn by 1.0.1
+      [0.119, 0.176], from 6 resamples; now [0.125, 0.332], from all 40,
+      the limits of the bootstrap table.
+  Results in which every multiple has a value and every resample has the
+  sign branch of the full sample are drawn as before.
+
+### Not changed
+
+* Which sign branches the bootstrap range of `mode = "structural_range"`
+  covers: all of them, as before, while the range without bootstrap is the
+  worst case toward zero. `apesens_simultaneous()` and `plot()` give
+  intervals for the toward-zero range.
+* `bootstrap_structural_range()` and `bootstrap_outer_envelope()` called
+  directly: they summarise the resamples with a value, cell by cell, and
+  do not look at the full sample. `n_boot_ok` says how many resamples a
+  cell rests on.
+
 ## apesens 1.0.1 (2026-12-11)
 
 Corrections found by checking the package against independent

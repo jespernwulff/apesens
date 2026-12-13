@@ -492,6 +492,143 @@
              stringsAsFactors = FALSE)
 }
 
+## After 1.0.1: what a bootstrap table may show. A cell or a multiple that
+## has no value in the full sample (an infeasible multiple, a partial R2 of
+## one or more, a fit that did not reach a maximum) gets no interval with
+## bootstrap = TRUE either. The resamples in which it happens to be
+## evaluable are a selected subset, and an interval from them describes no
+## quantity of the sample at hand. The bootstrap branches of apesens()
+## therefore evaluate the full sample exactly as the call without bootstrap
+## does, quietly, and keep the cells that have a value there. plot() and
+## apesens_simultaneous() have followed this rule since 0.9.3; `$details`
+## of a bootstrap result is not changed by it.
+.quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+
+## Cell key of a structural-range table (full sample or bootstrap aggregate).
+.range_cell_key <- function(d) {
+  rho <- if (!is.null(d$rho_label)) as.character(d$rho_label)
+         else as.character(d$cor_XU)
+  root <- if (!is.null(d$root)) d$root else 1L
+  paste(d$benchmark, d$k, rho, d$s_T, d$s_Y, root, sep = "|")
+}
+
+## The envelope of mode = "structural_range" without bootstrap: one row per
+## benchmark and k, the range of the worst case toward zero over the cor_XU
+## priors. (The code of apesens() up to 1.0.1, moved here unchanged so that
+## the bootstrap branch can use it for the full sample.)
+.structural_range_envelope <- function(br, naive_ape) {
+  ## Worst-case-toward-zero per (benchmark, k, cor_XU), inline since
+  ## benchmark_worst_case() targets the benchmark_sensitivity schema
+  ## (kT, kY) whereas benchmark_structural_range uses just k.
+  direction <- sign(naive_ape)
+  if (direction == 0) direction <- 1
+  ## Split key: use rho_label (string) if present, else cor_XU (numeric).
+  ## rho_label is always defined in v0.6.0+; falls back gracefully.
+  split_key <- if (!is.null(br$rho_label)) br$rho_label
+                else as.character(br$cor_XU)
+  by_grp <- split(seq_len(nrow(br)),
+                   list(br$benchmark, br$k, split_key),
+                   drop = TRUE)
+  wc_rows <- lapply(by_grp, function(idx) {
+    sub <- br[idx, , drop = FALSE]
+    metric <- -direction * sub$ape
+    if (all(is.na(metric))) return(sub[1L, , drop = FALSE])
+    ## v0.9.1: the implied APE is (beta - s_T s_Y c) m with c >= 0 and
+    ## m > 0, so the branches that move it toward zero are those with
+    ## s_T * s_Y = direction. If none of them is evaluable at this cell
+    ## (a grouped benchmark whose toward-zero orientation has no
+    ## solution), the worst case is not evaluable either: do not put
+    ## the away-from-zero branch in its place.
+    toward <- (sub$s_T * sub$s_Y) == direction
+    if (any(toward) && all(is.na(metric[toward]))) {
+      return(sub[which(toward)[1L], , drop = FALSE])
+    }
+    ## v0.9.3: when the toward-zero branch has several solutions at
+    ## this cell, every one of them belongs to the range.
+    if (!is.null(sub$root) && any(toward)) {
+      tw <- sub[toward & !is.na(sub$ape), , drop = FALSE]
+      tw <- tw[!duplicated(tw$root), , drop = FALSE]
+      if (nrow(tw) > 1L) return(tw)
+    }
+    sub[which.max(metric), , drop = FALSE]
+  })
+  wc <- do.call(rbind, wc_rows)
+  ## v0.9.3: one envelope row per benchmark and k, benchmarks in the
+  ## order given and k ascending. Earlier versions split on k alone,
+  ## which pooled several benchmarks under the first.
+  wc <- wc[order(match(wc$benchmark, unique(br$benchmark)), wc$k), ,
+           drop = FALSE]
+  rownames(wc) <- NULL
+  env_key <- paste(match(wc$benchmark, unique(wc$benchmark)),
+                   match(wc$k, unique(wc$k)), sep = "|")
+  env_grp <- split(seq_len(nrow(wc)), factor(env_key, unique(env_key)))
+  env <- do.call(rbind, lapply(env_grp, function(ix) {
+    sub <- wc[ix, , drop = FALSE]
+    ## v0.8.1 (audit B5): NA bounds instead of Inf/-Inf when every
+    ## cell at this (benchmark, k) is non-evaluable.
+    row <- .envelope_row(sub$benchmark[1L], sub$k[1L], lo_vec = sub$ape)
+    ## After 0.9.3: how many of the cor_XU priors the range rests on. A
+    ## multiple that is feasible on part of the grid gives a range over
+    ## that part only, which is not comparable with a row that covers
+    ## the whole grid (it can look milder than a smaller multiple).
+    cell_id <- if (!is.null(sub$rho_label)) as.character(sub$rho_label)
+               else as.character(sub$cor_XU)
+    row$cells_ok <- length(unique(cell_id[!is.na(sub$ape)]))
+    row$cells <- length(unique(cell_id))
+    row
+  }))
+  rownames(env) <- NULL
+  env
+}
+
+## The envelope of mode = "structural_range" with bootstrap: per benchmark
+## and k the smallest lower and the largest upper percentile limit over the
+## cells (cor_XU prior, sign branch, root) that have a value in the full
+## sample. No interval when the full-sample range has none, or (v0.9.1) when
+## the toward-zero branch has no value in any resample. `cells_ok`, `cells`
+## are those of the full-sample envelope; `n_boot_min` is the smallest
+## number of resamples behind a cell of the row.
+.boot_range_envelope <- function(boot_agg, full_br, full_env, naive_ape) {
+  direction <- sign(naive_ape)
+  if (direction == 0) direction <- 1
+  n_boot <- attr(boot_agg, "n_boot")
+  in_full <- .range_cell_key(boot_agg) %in%
+    .range_cell_key(full_br)[!is.na(full_br$ape)]
+  by_grp <- split(seq_len(nrow(boot_agg)),
+                  list(boot_agg$benchmark, boot_agg$k), drop = TRUE)
+  do.call(rbind, lapply(by_grp, function(idx) {
+    sub <- boot_agg[idx, , drop = FALSE]
+    use <- in_full[idx]
+    tw <- use & (sub$s_T * sub$s_Y) == direction
+    j <- which(full_env$benchmark == sub$benchmark[1L] &
+                 full_env$k == sub$k[1L])
+    full_has <- length(j) == 1L && !is.na(full_env$ape_lo[j])
+    no_toward <- any(tw) && all(is.na(sub$ape_lo[tw]))
+    lo <- hi <- NA_real_
+    if (full_has && !no_toward && any(!is.na(sub$ape_lo[use]))) {
+      lo <- min(sub$ape_lo[use], na.rm = TRUE)
+      hi <- max(sub$ape_hi[use], na.rm = TRUE)
+    }
+    data.frame(
+      benchmark = sub$benchmark[1L],
+      k = sub$k[1L],
+      ape_envelope_lo = lo,
+      ape_envelope_hi = hi,
+      width = hi - lo,
+      ape_lo = lo,
+      ape_hi = hi,
+      cells_ok = if (length(j) == 1L) as.integer(full_env$cells_ok[j])
+                 else 0L,
+      cells = if (length(j) == 1L) as.integer(full_env$cells[j])
+              else NA_integer_,
+      n_boot_min = if (is.na(lo)) 0L
+                   else as.integer(min(sub$n_boot_ok[use])),
+      n_boot = as.integer(n_boot),
+      stringsAsFactors = FALSE
+    )
+  }))
+}
+
 ## ============================================================================
 ## §6.1 — deterministic pseudo-latent outcome
 ## ============================================================================
@@ -5216,7 +5353,12 @@ apesens <- function(fit, treatment, benchmark,
   ## `signs` is not read in mode = "structural_strict" (the branch is the
   ## benchmark's own), so it is not checked there.
   if (!identical(mode, "structural_strict")) .check_signs(signs)
-  if (isTRUE(bootstrap)) .check_n_boot(n_boot)
+  if (isTRUE(bootstrap)) {
+    .check_n_boot(n_boot)
+    ## After 1.0.1: the bootstrap branches also evaluate the full sample;
+    ## the caller's random-number stream is restored for the whole call.
+    .keep_callers_rng()
+  }
   .check_cor_grid(cor_XU, "cor_XU")
   .check_k(k, allow_pairs = identical(mode, "observable"))
   ## v0.8.1 (audit A2): force the formals that the bootstrap paths'
@@ -5419,11 +5561,26 @@ apesens <- function(fit, treatment, benchmark,
         n_boot = n_boot, alpha = alpha, cluster = cluster,
         n_cores = n_cores, progress = progress, verbose = verbose)
       result$details <- boot_agg
+      ## After 1.0.1: the range rests on the sign products that have a value
+      ## in the full sample (the call below is the one made without
+      ## bootstrap); a multiple without one has no interval.
+      grid_full <- .quiet(
+        .binary_fixed_r_grid(Y, T_, bin_X, bin_members, bin_label, k = k,
+                             sign_prods = sign_prods, alpha = alpha,
+                             cluster = cluster))
+      ok_full <- paste(grid_full$k, grid_full$sign_prod)[!is.na(grid_full$ape)]
       by_k <- split(seq_len(nrow(boot_agg)), boot_agg$k)
       result$envelope <- do.call(rbind, lapply(by_k, function(ix) {
         sub <- boot_agg[ix, , drop = FALSE]
-        .envelope_row(bin_label, sub$k[1L], lo_vec = sub$ape_lo,
-                      hi_vec = sub$ape_hi)
+        use <- paste(sub$k, sub$sign_prod) %in% ok_full
+        row <- .envelope_row(bin_label, sub$k[1L], lo_vec = sub$ape_lo[use],
+                             hi_vec = sub$ape_hi[use])
+        row$n_boot_min <- if (is.na(row$ape_lo)) 0L
+                          else as.integer(min(sub$n_boot_ok[use]))
+        row$n_boot <- as.integer(n_boot)
+        st <- grid_full$status[grid_full$k == sub$k[1L]]
+        row$status <- paste(unique(as.character(st)), collapse = "; ")
+        row
       }))
     } else {
       grid <- .binary_fixed_r_grid(Y, T_, bin_X, bin_members, bin_label, k = k,
@@ -5456,6 +5613,19 @@ apesens <- function(fit, treatment, benchmark,
     ## Continuous T path; dispatch single vs grouped benchmark.
     bench_arg <- if (is_grouped) NULL else benchmark
     grp_arg   <- if (is_grouped) benchmark else NULL
+    full_range <- function() {
+      benchmark_structural_range(
+          Y, T_, X_design, naive_fit,
+          benchmarks = bench_arg,
+          groups = grp_arg,
+          cor_XU_grid = cor_XU, k = k, signs = signs,
+          seed = construction_seed,
+          cap_r2 = cap_r2, vcov_fun = vcov_fun,
+          group_interpretation = group_interpretation,
+          engine = engine,
+          verbose = verbose
+        )
+    }
     if (bootstrap) {
       boot_agg <- bootstrap_structural_range(
         Y, T_, X_design,
@@ -5473,105 +5643,37 @@ apesens <- function(fit, treatment, benchmark,
         verbose = verbose
       )
       result$details  <- boot_agg
-      result$envelope <- bootstrap_outer_envelope(
-        boot_agg, sign_filter = NULL, collapse_signs_via = "worst_min"
-      )
-      ## v0.9.1: a (benchmark, k) whose toward-zero sign branches
-      ## (s_T * s_Y = sign of the naive APE) were not evaluable in any
-      ## replicate has no worst case; do not report the away-from-zero
-      ## branches in its place.
-      direction <- sign(naive_info$ape)
-      if (direction == 0) direction <- 1
-      for (i in seq_len(nrow(result$envelope))) {
-        tw <- boot_agg[boot_agg$benchmark == result$envelope$benchmark[i] &
-                         boot_agg$k == result$envelope$k[i] &
-                         (boot_agg$s_T * boot_agg$s_Y) == direction, ,
-                       drop = FALSE]
-        if (nrow(tw) > 0L && all(is.na(tw$ape_lo))) {
-          result$envelope$ape_envelope_lo[i] <- NA_real_
-          result$envelope$ape_envelope_hi[i] <- NA_real_
-          result$envelope$width[i] <- NA_real_
-        }
-      }
-      result$envelope$ape_lo <- result$envelope$ape_envelope_lo
-      result$envelope$ape_hi <- result$envelope$ape_envelope_hi
+      ## After 1.0.1: the range rests on the cells that have a value in the
+      ## full sample; a multiple without one has no interval. See
+      ## .boot_range_envelope().
+      br_full <- .quiet(full_range())
+      result$envelope <- .boot_range_envelope(
+        boot_agg, br_full,
+        .structural_range_envelope(br_full, naive_info$ape), naive_info$ape)
     } else {
-      br <- benchmark_structural_range(
-        Y, T_, X_design, naive_fit,
-        benchmarks = bench_arg,
-        groups = grp_arg,
-        cor_XU_grid = cor_XU, k = k, signs = signs,
-        seed = construction_seed,
-        cap_r2 = cap_r2, vcov_fun = vcov_fun,
-        group_interpretation = group_interpretation,
-        engine = engine,
-        verbose = verbose
-      )
+      br <- full_range()
       result$details <- br
-      ## Worst-case-toward-zero per (benchmark, k, cor_XU), inline since
-      ## benchmark_worst_case() targets the benchmark_sensitivity schema
-      ## (kT, kY) whereas benchmark_structural_range uses just k.
-      direction <- sign(naive_info$ape)
-      if (direction == 0) direction <- 1
-      ## Split key: use rho_label (string) if present, else cor_XU (numeric).
-      ## rho_label is always defined in v0.6.0+; falls back gracefully.
-      split_key <- if (!is.null(br$rho_label)) br$rho_label
-                    else as.character(br$cor_XU)
-      by_grp <- split(seq_len(nrow(br)),
-                       list(br$benchmark, br$k, split_key),
-                       drop = TRUE)
-      wc_rows <- lapply(by_grp, function(idx) {
-        sub <- br[idx, , drop = FALSE]
-        metric <- -direction * sub$ape
-        if (all(is.na(metric))) return(sub[1L, , drop = FALSE])
-        ## v0.9.1: the implied APE is (beta - s_T s_Y c) m with c >= 0 and
-        ## m > 0, so the branches that move it toward zero are those with
-        ## s_T * s_Y = direction. If none of them is evaluable at this cell
-        ## (a grouped benchmark whose toward-zero orientation has no
-        ## solution), the worst case is not evaluable either: do not put
-        ## the away-from-zero branch in its place.
-        toward <- (sub$s_T * sub$s_Y) == direction
-        if (any(toward) && all(is.na(metric[toward]))) {
-          return(sub[which(toward)[1L], , drop = FALSE])
-        }
-        ## v0.9.3: when the toward-zero branch has several solutions at
-        ## this cell, every one of them belongs to the range.
-        if (!is.null(sub$root) && any(toward)) {
-          tw <- sub[toward & !is.na(sub$ape), , drop = FALSE]
-          tw <- tw[!duplicated(tw$root), , drop = FALSE]
-          if (nrow(tw) > 1L) return(tw)
-        }
-        sub[which.max(metric), , drop = FALSE]
-      })
-      wc <- do.call(rbind, wc_rows)
-      ## v0.9.3: one envelope row per benchmark and k, benchmarks in the
-      ## order given and k ascending. Earlier versions split on k alone,
-      ## which pooled several benchmarks under the first.
-      wc <- wc[order(match(wc$benchmark, unique(br$benchmark)), wc$k), ,
-               drop = FALSE]
-      rownames(wc) <- NULL
-      env_key <- paste(match(wc$benchmark, unique(wc$benchmark)),
-                       match(wc$k, unique(wc$k)), sep = "|")
-      env_grp <- split(seq_len(nrow(wc)), factor(env_key, unique(env_key)))
-      result$envelope <- do.call(rbind, lapply(env_grp, function(ix) {
-        sub <- wc[ix, , drop = FALSE]
-        ## v0.8.1 (audit B5): NA bounds instead of Inf/-Inf when every
-        ## cell at this (benchmark, k) is non-evaluable.
-        row <- .envelope_row(sub$benchmark[1L], sub$k[1L], lo_vec = sub$ape)
-        ## After 0.9.3: how many of the cor_XU priors the range rests on. A
-        ## multiple that is feasible on part of the grid gives a range over
-        ## that part only, which is not comparable with a row that covers
-        ## the whole grid (it can look milder than a smaller multiple).
-        cell_id <- if (!is.null(sub$rho_label)) as.character(sub$rho_label)
-                   else as.character(sub$cor_XU)
-        row$cells_ok <- length(unique(cell_id[!is.na(sub$ape)]))
-        row$cells <- length(unique(cell_id))
-        row
-      }))
-      rownames(result$envelope) <- NULL
+      result$envelope <- .structural_range_envelope(br, naive_info$ape)
     }
   } else if (mode == "observable") {
     benchmarks_to_use <- if (is_grouped) names(benchmark) else benchmark
+    ## The full-sample table of the call without bootstrap. After 1.0.1 the
+    ## bootstrap branch evaluates it too.
+    obs_full <- function() {
+      bench_table <- if (is_grouped)
+        benchmark_covariates(Y, T_, X_design, X_names = character(0),
+                             groups = benchmark, vcov_fun = vcov_fun)
+      else NULL
+      benchmark_sensitivity(
+        Y, T_, X_design, naive_fit,
+        benchmark_table = bench_table,
+        benchmarks = benchmarks_to_use,
+        k = k, signs = signs,
+        seed = construction_seed,
+        cap_r2 = cap_r2, vcov_fun = vcov_fun, engine = engine,
+        verbose = verbose
+      )
+    }
     if (bootstrap) {
       ## v0.7.11: observable mode now honours bootstrap = TRUE. Previously
       ## the flag was silently ignored and the analytical (delta-method) SE
@@ -5600,6 +5702,8 @@ apesens <- function(fit, treatment, benchmark,
       ## cell's bootstrap CI + SD (the bootstrap analog of
       ## benchmark_worst_case()).
       direction <- sign(naive_info$ape); if (direction == 0) direction <- 1
+      full_wc <- benchmark_worst_case(.quiet(obs_full()),
+                                      naive_ape = naive_info$ape)
       by_grp <- split(seq_len(nrow(boot_agg)),
                        list(boot_agg$benchmark, boot_agg$kT, boot_agg$kY),
                        drop = TRUE)
@@ -5607,28 +5711,29 @@ apesens <- function(fit, treatment, benchmark,
         sub <- boot_agg[ix, , drop = FALSE]
         metric <- -direction * sub$ape_mean
         pick <- if (all(is.na(metric))) 1L else which.max(metric)
-        data.frame(benchmark = sub$benchmark[pick],
+        row <- data.frame(benchmark = sub$benchmark[pick],
                    kT = sub$kT[pick], kY = sub$kY[pick],
                    s_T = sub$s_T[pick], s_Y = sub$s_Y[pick],
                    ape = sub$ape_mean[pick], se = sub$ape_sd[pick],
                    ape_lo = sub$ape_lo[pick], ape_hi = sub$ape_hi[pick],
                    stringsAsFactors = FALSE)
+        ## After 1.0.1: no value where the call without bootstrap has none
+        ## (a multiple at which k times a partial R2 reaches one).
+        j <- which(full_wc$benchmark == row$benchmark &
+                     full_wc$kT == row$kT & full_wc$kY == row$kY)
+        if (length(j) != 1L || is.na(full_wc$ape[j])) {
+          row$ape <- row$se <- row$ape_lo <- row$ape_hi <- NA_real_
+        }
+        row$n_boot_ok <- sub$n_boot_ok[pick]
+        row$n_boot <- as.integer(n_boot)
+        if (!is.null(full_wc$capped)) {
+          row$capped <- if (length(j) == 1L) full_wc$capped[j] else NA
+        }
+        row
       }))
       rownames(result$envelope) <- NULL
     } else {
-      bench_table <- if (is_grouped)
-        benchmark_covariates(Y, T_, X_design, X_names = character(0),
-                             groups = benchmark, vcov_fun = vcov_fun)
-      else NULL
-      bs <- benchmark_sensitivity(
-        Y, T_, X_design, naive_fit,
-        benchmark_table = bench_table,
-        benchmarks = benchmarks_to_use,
-        k = k, signs = signs,
-        seed = construction_seed,
-        cap_r2 = cap_r2, vcov_fun = vcov_fun, engine = engine,
-        verbose = verbose
-      )
+      bs <- obs_full()
       result$details  <- bs
       result$envelope <- benchmark_worst_case(bs, naive_ape = naive_info$ape)
     }
@@ -5667,10 +5772,19 @@ apesens <- function(fit, treatment, benchmark,
         n_boot = n_boot, alpha = alpha, cluster = cluster,
         n_cores = n_cores, progress = progress, verbose = verbose)
       result$details  <- boot_agg
+      ## After 1.0.1: no value at a multiple that the full sample cannot
+      ## evaluate (compute_strict() on the full sample makes the calls of
+      ## the branch without bootstrap).
+      full_strict <- .quiet(compute_strict(Y, T_, X_design, naive_fit))
+      jf <- match(boot_agg$k, full_strict$k)
+      has_full <- !is.na(jf) & !is.na(full_strict$ape[jf])
+      na_if <- function(v) ifelse(has_full, v, NA_real_)
       result$envelope <- data.frame(
         benchmark = boot_agg$benchmark, k = boot_agg$k,
-        ape = boot_agg$ape_mean, se = boot_agg$ape_sd,
-        ape_lo = boot_agg$ape_lo, ape_hi = boot_agg$ape_hi,
+        ape = na_if(boot_agg$ape_mean), se = na_if(boot_agg$ape_sd),
+        ape_lo = na_if(boot_agg$ape_lo), ape_hi = na_if(boot_agg$ape_hi),
+        n_boot_ok = boot_agg$n_boot_ok, n_boot = as.integer(n_boot),
+        status = as.character(full_strict$status[jf]),
         stringsAsFactors = FALSE)
       rownames(result$envelope) <- NULL
     } else {
@@ -5745,16 +5859,21 @@ print.apesens_result <- function(x, digits = 4, ...) {
     cat("  U independent of X; range over the two sign products")
     cat(if (isTRUE(x$bootstrap)) " (bootstrap CIs):\n\n" else ":\n\n")
     print(x$envelope, row.names = FALSE, digits = digits)
-    if (any(x$details$status == "inadmissible", na.rm = TRUE)) {
+    ## After 1.0.1: a bootstrap result carries the full sample's statuses in
+    ## its envelope (`$details` of a bootstrap result has none).
+    bin_status <- c(as.character(x$details$status),
+                    unlist(strsplit(as.character(x$envelope$status), "; ",
+                                    fixed = TRUE)))
+    if (any(bin_status == "inadmissible", na.rm = TRUE)) {
       cat("\n  NA rows are inadmissible: the implied partial R2 reaches one.\n")
     }
-    if (any(x$details$status == "optim_stalled", na.rm = TRUE)) {
+    if (any(bin_status == "optim_stalled", na.rm = TRUE)) {
       cat("\n  Note: at some cells the bivariate probit did not reach a maximum\n",
           "  (status optim_stalled, usually a latent correlation close to one).\n",
           "  They have no value and are left out of the range; see $details.\n",
           sep = "")
     }
-    if (any(x$details$status == "optim_did_not_converge", na.rm = TRUE)) {
+    if (any(bin_status == "optim_did_not_converge", na.rm = TRUE)) {
       cat("\n  Note: at some cells the optimizer stopped at its iteration limit\n",
           "  (status optim_did_not_converge); their values are unreliable.\n",
           sep = "")
@@ -5774,8 +5893,10 @@ print.apesens_result <- function(x, digits = 4, ...) {
     }
     if (isTRUE(x$bootstrap)) {
       cat("  (bootstrap CIs over data resampling)\n\n")
-      print(x$envelope[, c("benchmark", "k", "ape_lo", "ape_hi", "width")],
-            row.names = FALSE, digits = digits)
+      boot_cols <- intersect(c("benchmark", "k", "ape_lo", "ape_hi", "width",
+                               "cells_ok", "cells", "n_boot_min", "n_boot"),
+                             colnames(x$envelope))
+      print(x$envelope[, boot_cols], row.names = FALSE, digits = digits)
     } else {
       cat("  (worst-case-toward-zero across sign branches, range across cor_XU)\n\n")
       print(x$envelope, row.names = FALSE, digits = digits)
@@ -5799,7 +5920,7 @@ print.apesens_result <- function(x, digits = 4, ...) {
       cat("  Observable-strength benchmark (worst-case sign per (k)):\n\n")
     }
     cols <- c("benchmark", "kT", "kY", "ape", "se", "ape_lo", "ape_hi", "t",
-              "r2_T_ach", "r2_Y_ach", "capped")
+              "r2_T_ach", "r2_Y_ach", "capped", "n_boot_ok", "n_boot")
     cols <- intersect(cols, colnames(x$envelope))
     print(x$envelope[, cols], row.names = FALSE, digits = digits)
     ## After 1.0.0: say why a multiple has no value.
@@ -5843,6 +5964,39 @@ print.apesens_result <- function(x, digits = 4, ...) {
           "  Rows with cells_ok < cells (k = %s) are ranges over part of the\n  cor_XU grid only; do not compare them with rows that cover the whole grid.\n  structural_multiples() gives the largest feasible multiple per prior.\n",
           paste(unique(format(x$envelope$k[part])), collapse = ", ")))
       }
+    }
+  }
+
+  ## After 1.0.1: what the rows of a bootstrap table rest on. Printed only
+  ## when a row has no interval, covers part of the cor_XU grid, or has
+  ## resamples without a value.
+  if (isTRUE(x$bootstrap) && !is.null(x$envelope) &&
+      !is.null(x$envelope$ape_lo) && !is.null(x$envelope$n_boot)) {
+    env <- x$envelope
+    kvec <- if (!is.null(env$k)) env$k else env$kT
+    klab <- function(ix) paste(unique(format(kvec[ix])), collapse = ", ")
+    cnt_name <- if (!is.null(env$n_boot_min)) "n_boot_min" else "n_boot_ok"
+    cnt <- env[[cnt_name]]
+    none <- which(is.na(env$ape_lo))
+    part <- if (!is.null(env$cells_ok) && !is.null(env$cells))
+      which(!is.na(env$ape_lo) & env$cells_ok < env$cells) else integer(0)
+    thin <- which(!is.na(env$ape_lo) & !is.na(cnt) & cnt < env$n_boot)
+    structural <- !identical(x$treatment_type, "binary") &&
+      x$mode %in% c("structural_range", "structural_strict")
+    if (structural && length(none) > 0L) {
+      cat(sprintf(
+        "\n  No interval (NA) at k = %s: the multiple has no value in the full\n  sample, so the resamples in which it happens to have one are not\n  summarised. The same call without bootstrap shows the reason.\n",
+        klab(none)))
+    }
+    if (length(part) > 0L) {
+      cat(sprintf(
+        "\n  Rows with cells_ok < cells (k = %s): only part of the cor_XU priors has a\n  value on the branch toward zero in the full sample. The range uses the\n  cells (prior and sign branch) that have a value in the full sample.\n",
+        klab(part)))
+    }
+    if (length(thin) > 0L) {
+      cat(sprintf(
+        "\n  Rows with %s < n_boot (k = %s): some resamples have no value there;\n  the interval uses the resamples that have one.\n",
+        cnt_name, klab(thin)))
     }
   }
 

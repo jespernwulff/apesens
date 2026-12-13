@@ -87,7 +87,8 @@ apesens(fit, treatment, benchmark,
   \item{bootstrap}{Logical. If TRUE, wraps the procedure in a case (or
     cluster) bootstrap and returns sample-distribution-aware CIs
     (\code{ape_lo}/\code{ape_hi}) plus a per-replicate \code{per_boot}
-    table. Supported for all three modes.}
+    table. Supported for all three modes. A multiple that has no value
+    in the full sample gets no interval (section on bootstrap tables).}
   \item{n_boot}{Number of bootstrap replicates. Resamples that give no
     result (a resample in which a model cannot be fitted, for instance)
     are left out, and one warning says how many.}
@@ -156,6 +157,12 @@ apesens(fit, treatment, benchmark,
   priors. A row with \code{cells_ok < cells} is a range over part of the
   prior grid.
 
+  With \code{bootstrap = TRUE} the envelope holds percentile limits
+  (\code{ape_lo}, \code{ape_hi}) and counts of resamples, and
+  \code{details} is the per-cell bootstrap table, with the per-resample
+  values in \code{attr(details, "per_boot")}; see the section on
+  bootstrap tables.
+
   Has a custom \code{print} method that displays the envelope as a
   human-readable table, and a \code{plot} method,
   \code{\link{plot.apesens_result}}.
@@ -165,6 +172,41 @@ apesens(fit, treatment, benchmark,
   \code{own_branch} (whether the sign branch is the hypothesis itself) and
   both standard errors, \code{se_coef} and \code{se_full} (continuous
   treatments; a binary-treatment table has \code{se} only).
+}
+\section{Bootstrap tables}{
+  With \code{bootstrap = TRUE} a row of the envelope has an interval
+  exactly where the same call without bootstrap has a value. A multiple
+  that the full sample cannot evaluate (an infeasible structural multiple,
+  or one at which \code{k} times a partial \eqn{R^2} reaches one) is
+  \code{NA}, also when some resamples can evaluate it: those resamples
+  are a selected subset, and an interval from them describes no quantity
+  of the sample at hand. A note under the printed table names such rows.
+
+  Columns of the envelope with \code{bootstrap = TRUE}, beside the
+  limits:
+  \itemize{
+    \item \code{n_boot}: the number of resamples asked for.
+    \item \code{n_boot_ok} (\code{mode = "observable"} with a continuous
+      treatment, \code{mode = "structural_strict"}; a row is one cell):
+      the number of resamples with a value.
+    \item \code{n_boot_min} (\code{mode = "structural_range"}, binary
+      treatment; a row is a range over cells): the smallest number of
+      resamples with a value over the row's cells.
+    \item From the full sample: \code{cells_ok} and \code{cells}
+      (\code{mode = "structural_range"}), \code{status}
+      (\code{mode = "structural_strict"}, binary treatment),
+      \code{capped} (\code{mode = "observable"}).
+  }
+  When the count is below \code{n_boot}, the limits use the resamples
+  that have a value.
+
+  In \code{mode = "structural_range"} the limits of a row are the
+  smallest lower and the largest upper percentile limit over the cells
+  (prior, sign branch, solution) that have a value in the full sample;
+  \code{cells_ok < cells} says that only part of the priors has a value
+  on the branch toward zero in the full sample.
+  For an interval for the toward-zero range as a whole use
+  \code{\link{apesens_simultaneous}}.
 }
 \section{Structural multiples}{
   "An omitted variable \eqn{k} times as strong as the benchmark" compares

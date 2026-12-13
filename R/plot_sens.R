@@ -403,6 +403,13 @@
 ## cells. Binary treatment: both sign products.
 .range_cells <- function(cells, res) {
   if (identical(res$treatment_type, "binary")) return(cells)
+  ## After 1.0.1: mode = "structural_strict" has one cell per multiple, on
+  ## the benchmark's own sign branch, so there is no branch to select. The
+  ## selection below dropped the multiples with a value when another
+  ## multiple was infeasible (its missing sign product counts as +1) and the
+  ## own branch moves the estimate away from zero, and it dropped the
+  ## resamples in which the own branch has the other sign than `dirn`.
+  if (identical(res$mode, "structural_strict")) return(cells)
   tw <- cells$sp == .plot_dirn(res)
   if (any(tw)) cells[tw, , drop = FALSE] else cells
 }

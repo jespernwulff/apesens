@@ -36,9 +36,12 @@
       that move the estimate toward zero (the range in \code{x$envelope}).
       It is computed per benchmark from \code{x$details}, so a call with
       several groups gets one set of rows per group.
-    \item \code{mode = "observable"} and \code{"structural_strict"}
-      (continuous treatment): the single implied APE, at the sign that moves
-      the estimate toward zero.
+    \item \code{mode = "observable"} (continuous treatment): the single
+      implied APE, at the sign that moves the estimate toward zero.
+    \item \code{mode = "structural_strict"}: the single implied APE on the
+      benchmark's own sign branch, which can move the estimate away from
+      zero. Every multiple with a value is drawn, and its interval uses
+      every resample with a value.
     \item Binary treatment: the range over the two sign products. A multiple
       whose implied partial \eqn{R^2} reaches one is labelled inadmissible.
   }
