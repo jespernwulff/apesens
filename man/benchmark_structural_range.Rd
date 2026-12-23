@@ -58,7 +58,11 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
   \item{cor_XU_grid}{Numeric vector. User-supplied prior range for the
     correlation between \eqn{U} and the residual of \eqn{X_j} from its
     regression on the other control variables (see \code{cor_XU} in
-    \code{\link{apesens}}).}
+    \code{\link{apesens}}). For a group of two or more variables the size
+    of a value is the largest multiple correlation of \eqn{U} with the
+    group and its sign selects the strongest (negative) or the weakest
+    (positive) confounding. A list of named vectors gives one correlation
+    per member.}
   \item{k}{Strength multipliers, applied to both legs. The benchmark's
     loadings are recovered under each \code{k}; infeasible cells
     get \code{NA} and a \code{status}.}
@@ -98,6 +102,8 @@ benchmark_structural_range(Y, T_vec, X_design, naive_fit = NULL,
   \code{k > 1}); \code{own_branch} says whether the sign branch is the
   hypothesis itself; \code{se_coef} and \code{se_full} are the
   coefficient-only and the full standard error (see \code{\link{apesens}}).
+  For groups with a scalar prior other than zero the attribute
+  \code{member_cor} lists the member correlations behind each cell.
 }
 \seealso{
   \code{\link{apesens}} for the high-level wrapper.

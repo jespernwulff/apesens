@@ -3294,6 +3294,244 @@ bootstrap_binary_structural_simulation_grouped <- function(fit, treatment,
   )
 }
 
+## ---------------------------------------------------------------------------
+## After 1.0.3: one number for the correlation of U with a group of two or
+## more variables.
+##
+## The inversion needs the vector of correlations of U with the members. One
+## number given to every member (the rule up to 1.0.3) describes a different
+## confounder for every coding of the group: U's correlations with x and x^2,
+## with x centred and its square, or with two orthogonal polynomials are
+## different numbers for the same U. |r| is therefore the multiple correlation
+## of U with the group, sqrt(rho' Sigma^-1 rho), which no recoding changes,
+## and the solution is taken over all vectors rho with a multiple correlation
+## of at most |r|:
+##   r < 0 : the strongest confounding among them (largest shift of the APE),
+##   r > 0 : the weakest.
+## For one variable the vectors are the numbers in [-|r|, |r|], and the two
+## ends are the solutions at -|r| and at |r| (U oriented like the benchmark).
+##
+## In coordinates in which Sigma is the identity the restrictions depend on
+## rho through three numbers: its component along the group's treatment index
+## (a), its component across it in the plane of the two indices (b), and its
+## length. A group of three or more variables needs one more axis, orthogonal
+## to both indices.
+## ---------------------------------------------------------------------------
+.group_axes <- function(mo) {
+  L <- tryCatch(chol(mo$Sigma), error = function(e) NULL)
+  if (is.null(L)) return(NULL)
+  p <- as.numeric(L %*% mo$p)
+  g <- as.numeric(L %*% mo$g)
+  P <- sqrt(sum(p^2)); G <- sqrt(sum(g^2))
+  if (!is.finite(P) || !is.finite(G) || P < 1e-12 || G < 1e-12) return(NULL)
+  u1 <- p / P
+  g1 <- sum(g * u1)
+  rest <- g - g1 * u1
+  g2 <- sqrt(sum(rest^2))
+  u2 <- if (g2 > 1e-10 * G) rest / g2 else
+    qr.Q(qr(cbind(u1)), complete = TRUE)[, 2L]
+  axes <- cbind(u1, u2)
+  if (length(p) > 2L) {
+    axes <- cbind(axes, qr.Q(qr(axes), complete = TRUE)[, 3L])
+  }
+  ## to_rho %*% point = the correlations with the standardized members
+  list(P = P, G = G, g1 = g1, g2 = g2, w2 = mo$w2,
+       to_rho = crossprod(L, axes))
+}
+
+## Starting points of the search: the unit ball in two or three dimensions.
+.ball_points <- function(d) {
+  ang <- seq(0, 2 * pi, length.out = 73L)[-73L]
+  el <- if (d > 2L) seq(0, pi / 2, length.out = 7L) else 0
+  one <- cbind(as.numeric(outer(cos(ang), cos(el))),
+               as.numeric(outer(sin(ang), cos(el))))
+  if (d > 2L) one <- cbind(one, rep(sin(el), each = length(ang)))
+  rbind(one, one * 2 / 3, one / 3, 0)
+}
+
+## The points tried around the best one so far, in units of the step.
+.ball_box <- function(d) {
+  s <- c(-1, -0.5, 0, 0.5, 1)
+  cbind(s[rep(1:5, times = 5L^(d - 1L))],
+        s[rep(rep(1:5, each = 5L), times = 5L^(d - 2L))],
+        if (d > 2L) s[rep(1:5, each = 25L)])
+}
+
+## The algebra of .group_recover_under_k() for one orientation `sp`, at many
+## correlation vectors at once (rows of `pts`, in the axes above).
+##   hi, lo : the largest and the smallest b_T * |z| among the solutions (up to
+##            four; NA = none); the implied APE is (beta_T - sp * b_T |z|) M.
+##   margin : positive where a solution exists, falling through zero where the
+##            last one disappears.
+.group_shift <- function(ax, pts, k, sp) {
+  a <- pts[, 1L]; b <- pts[, 2L]
+  off2 <- b * b
+  if (ncol(pts) > 2L) off2 <- off2 + pts[, 3L]^2
+  len2 <- a * a + off2
+  kk <- 1 / k^2
+  q <- 1 - len2
+  ## positive roots of A t^2 + 2 h t - S2 = 0; `fold` is negative without one
+  pos <- function(A, h, S2) {
+    disc <- h * h + A * S2
+    s <- sqrt(abs(disc))
+    up <- !is.na(h) & h > 0
+    one <- (s - h) / A
+    one[up] <- (S2 / (h + s))[up]
+    fold <- disc / (h * h)
+    fold[A <= 0 & !up] <- -1
+    fold[A > 0] <- 1
+    one[fold < 0] <- NA_real_
+    two <- NULL
+    twice <- which(A < 0 & up & disc >= 0)
+    if (length(twice) > 0L) {
+      two <- rep(NA_real_, length(A))
+      two[twice] <- ((h + s) / -A)[twice]
+    }
+    list(one, two, fold = fold)
+  }
+  tr <- pos(kk - len2, ax$P * a, ax$P^2)
+  hi <- lo <- rep(NA_real_, length(a))
+  margin <- rep(-Inf, length(a))
+  for (i in 1:2) {
+    x <- tr[[i]]
+    if (is.null(x)) next
+    m_T <- 1 - q * x * x / ax$w2
+    none <- is.na(x)
+    x[m_T <= 1e-12] <- NA_real_
+    b_T <- x * q / ax$w2
+    v <- q * m_T
+    e1 <- a - b_T * ax$P
+    yr <- pos(kk - e1 * e1 - off2, sp * (ax$g1 * e1 + ax$g2 * b), ax$G^2)
+    for (j in 1:2) {
+      z <- yr[[j]]
+      if (is.null(z)) next
+      z[v * z * z >= 1 - 1e-12] <- NA_real_
+      hi <- pmax(hi, b_T * z, na.rm = TRUE)
+      lo <- pmin(lo, b_T * z, na.rm = TRUE)
+    }
+    m <- pmin(tr$fold, m_T, yr$fold, 1 - v * yr[[1L]]^2, na.rm = TRUE)
+    if (i == 2L) m[none] <- -Inf
+    margin <- pmax(margin, m)
+  }
+  list(hi = hi, lo = lo, margin = margin)
+}
+
+## The solution at the correlation number r (see above) for one multiple k and
+## one orientation sp = s_T * s_Y. `start` is an optional further starting
+## point (the `point` of an earlier result).
+## r < 0 has a value only when every correlation vector has a solution
+## (status "partly_infeasible" otherwise): the strongest confounding among
+## those that have one lies at the edge of what is feasible. r > 0 has a value
+## as soon as one vector has a solution.
+.group_extreme <- function(mo, r, k, sp, start = NULL, axes = .group_axes(mo)) {
+  R <- abs(r)
+  at <- function(point) {
+    rho <- as.numeric(axes$to_rho %*% point)
+    rec <- .group_recover_under_k(pi_OLS = mo$p, gamma_naive = mo$g,
+                                  Sigma_T = mo$Sigma, rho_vec = rho,
+                                  var_T_resid = mo$w2, k = k)
+    s <- rec$solutions
+    if (!is.null(s)) s <- s[s$orientation == sp, , drop = FALSE]
+    list(rho = rho, status = if (sp > 0) rec$status else rec$status_opp,
+         sol = if (is.null(s) || nrow(s) == 0L) NULL else s)
+  }
+  pts <- rbind(R * .ball_points(ncol(axes$to_rho)), start)
+  ev <- .group_shift(axes, pts, k, sp)
+  big <- function(e) {                        # Inf where there is no solution
+    m <- e$hi
+    m[is.na(m)] <- Inf
+    m
+  }
+  small <- function(e) {                      # -Inf where there is none
+    m <- -e$lo
+    m[is.na(m)] <- -Inf
+    m
+  }
+  box <- .ball_box(ncol(pts))
+  climb <- function(f) {
+    val <- f(ev)
+    x <- pts[which.max(val), ]; best <- max(val)
+    h <- R / 3
+    while (h > 1e-8 * R && is.finite(best)) {
+      cand <- h * box + rep(x, each = nrow(box))
+      len <- sqrt(rowSums(cand^2))
+      far <- len > R
+      cand[far, ] <- cand[far, , drop = FALSE] * (R / len[far])
+      val <- f(.group_shift(axes, cand, k, sp))
+      if (max(val) > best) { best <- max(val); x <- cand[which.max(val), ] }
+      h <- 0.4 * h
+    }
+    list(point = x, value = best)
+  }
+  none <- function(point, status = NULL) {
+    lim <- at(point)$status
+    list(status = if (is.null(status)) lim else status, limit = lim,
+         sol = NULL, rho = NULL, point = NULL)
+  }
+  exists <- !is.na(ev$hi)
+  if (r < 0) {
+    if (!any(exists)) return(none(pts[which.min(ev$margin), ]))
+    edge <- climb(function(e) -e$margin)
+    if (edge$value >= 0) return(none(edge$point, "partly_infeasible"))
+    end <- climb(big)
+    if (!is.finite(end$value)) return(none(end$point, "partly_infeasible"))
+    value <- end$value
+  } else {
+    if (!any(exists)) {
+      near <- climb(function(e) e$margin)
+      if (near$value <= 0) return(none(near$point))
+      pts <- rbind(pts, near$point)
+      ev <- .group_shift(axes, pts, k, sp)
+    }
+    end <- climb(small)
+    if (!is.finite(end$value)) return(none(end$point))
+    value <- -end$value
+  }
+  res <- at(end$point)
+  if (is.null(res$sol)) return(none(end$point))
+  i <- which.min(abs(res$sol$b_T * abs(res$sol$z) - value))
+  list(status = "ok", limit = NA_character_, sol = res$sol[i, , drop = FALSE],
+       rho = res$rho, point = end$point)
+}
+
+## Target object of a group of two or more variables at the correlation number
+## r: like .implied_structural_group_multirho(), with one solution per
+## orientation and the member correlations behind each (`rho`, `rho_opp`).
+.implied_structural_group_ball <- function(group_members, r, k, Y, T_vec,
+                                           X_design, naive_fit) {
+  mo <- .group_moments(group_members, Y, T_vec, X_design, naive_fit)
+  axes <- .group_axes(mo)
+  if (is.null(axes)) return(NULL)
+  main <- .group_extreme(mo, r, k, 1, axes = axes)
+  opp  <- .group_extreme(mo, r, k, -1, axes = axes)
+  sol <- rbind(main$sol, opp$sol)
+  first <- if (!is.null(main$sol)) main$sol else opp$sol
+  nz <- function(s, col) if (is.null(s)) NA_real_ else s[[col]]
+  nm <- function(v) if (is.null(v)) NULL else stats::setNames(v, group_members)
+  list(
+    pi = nz(first, "x") / k,
+    cor_XU = r, k = k,
+    gamma_struct = nz(main$sol, "y") / k,
+    gamma_struct_opp = nz(opp$sol, "y") / k,
+    r2_T_group_obs = NA_real_, r2_Y_group_obs = NA_real_,
+    q_pi = (nz(first, "x") / k)^2,
+    q_gamma_naive = NA_real_,
+    q_gamma_struct = (nz(main$sol, "y") / k)^2,
+    V_X = NA_real_,
+    V_U = nz(first, "v"), s2 = nz(first, "s2"),
+    r2_T = nz(first, "r2_T"), r2_T_opp = nz(opp$sol, "r2_T"),
+    r2_Y = nz(main$sol, "r2_Y"), r2_Y_opp = nz(opp$sol, "r2_Y"),
+    solutions = sol,
+    n_solutions = if (is.null(sol)) 0L else nrow(sol),
+    rho = nm(main$rho), rho_opp = nm(opp$rho),
+    group_members = group_members, n_vars = length(group_members),
+    treatment_type = "continuous",
+    interpretation = "structural_multiple_correlation",
+    status = main$status, status_opp = opp$status,
+    limit = main$limit, limit_opp = opp$limit
+  )
+}
+
 .multirho_recover <- function(pi_OLS, gamma_naive,
                               Sigma_T, rho_vec,
                               var_T_resid = NULL, s2_fixed = NULL,
@@ -3729,6 +3967,16 @@ implied_structural_identity_targets_group <- function(group_name,
     ## and a single-member group reproduces the single-variable Mode 3
     ## inversion exactly (population algebra; verified in the test
     ## suite).
+    ## After 1.0.3: with two or more members a scalar other than zero is a
+    ## statement about U's multiple correlation with the group, not one
+    ## correlation for every member (see .group_extreme).
+    if (length(group_members) > 1L && rho != 0) {
+      tgt <- .implied_structural_group_ball(group_members, as.numeric(rho), k,
+                                            Y, T_vec, X_design, naive_fit)
+      if (!is.null(tgt)) return(tgt)
+      ## (a singular group, or one without any relation to T or Y)
+      rho <- 0
+    }
     rho_vec_uniform <- stats::setNames(rep(rho, length(group_members)),
                                        group_members)
     return(.implied_structural_group_multirho(
@@ -3895,9 +4143,10 @@ benchmark_structural_range <- function(Y, T_vec, X_design, naive_fit = NULL,
   }
 
   ## Normalize cor_XU_grid. Accept:
-  ##   - numeric vector: each element = scalar rho applied uniformly
+  ##   - numeric vector: each element = scalar rho (for a group of two or
+  ##     more variables a multiple correlation, see .group_extreme)
   ##   - list of numeric vectors: each element = a rho_spec
-  ##     (scalar → uniform; named vector → multivariate per-X for groups)
+  ##     (scalar as above; named vector = one correlation per member)
   if (is.numeric(cor_XU_grid)) {
     rho_specs <- as.list(cor_XU_grid)
   } else if (is.list(cor_XU_grid)) {
@@ -3934,6 +4183,7 @@ benchmark_structural_range <- function(Y, T_vec, X_design, naive_fit = NULL,
 
   rows <- list()
   idx <- 0L
+  member_cor <- list()
   for (spec in bn_specs) {
     bn <- spec$name
     for (kv in k) {
@@ -3989,6 +4239,16 @@ benchmark_structural_range <- function(Y, T_vec, X_design, naive_fit = NULL,
         ## .structural_branch_solutions).
         exact <- identical(engine, "closed_form") && !.is_binary_T(T_vec) &&
           !identical(tgt$interpretation, "observable")
+        ## After 1.0.3: the member correlations behind a scalar prior.
+        for (sp in c(1L, -1L)) {
+          rho_m <- if (sp > 0) tgt$rho else tgt$rho_opp
+          if (!is.null(rho_m)) {
+            member_cor[[length(member_cor) + 1L]] <- data.frame(
+              benchmark = bn, k = kv, cor_XU = rho_scalar, sign_prod = sp,
+              member = names(rho_m), cor = as.numeric(rho_m),
+              stringsAsFactors = FALSE)
+          }
+        }
         for (sg in signs) {
           s_T <- sg[[1L]]; s_Y <- sg[[2L]]
           brs <- .structural_branch_solutions(tgt, s_T * s_Y)
@@ -4061,7 +4321,11 @@ benchmark_structural_range <- function(Y, T_vec, X_design, naive_fit = NULL,
       }
     }
   }
-  do.call(rbind, rows)
+  out <- do.call(rbind, rows)
+  if (length(member_cor) > 0L) {
+    attr(out, "member_cor") <- do.call(rbind, member_cor)
+  }
+  out
 }
 
 ## ============================================================================
@@ -5440,8 +5704,8 @@ apesens <- function(fit, treatment, benchmark,
     if (is.numeric(cor_XU) && !is.null(names(cor_XU)) &&
         any(names(cor_XU) %in% all_members)) {
       warning("`cor_XU` is a named numeric vector: the names are ignored ",
-              "and each entry is used as one scalar prior for every member ",
-              "of the group. For a per-member prior pass a list of named ",
+              "and each entry is used as one scalar prior for the group ",
+              "as a whole. For a per-member prior pass a list of named ",
               "vectors, e.g. cor_XU = list(c(",
               paste(sprintf("%s = %s", names(cor_XU),
                             format(unname(cor_XU))), collapse = ", "),
@@ -5934,9 +6198,19 @@ print.apesens_result <- function(x, digits = 4, ...) {
               paste(names(x$benchmark), collapse = ", "))
     else x$benchmark
     ## Handle scalar vector and list-valued cor_XU_grid uniformly
+    ## After 1.0.3: for a group of two or more variables a scalar prior is a
+    ## multiple correlation (see .group_extreme).
+    several <- isTRUE(x$grouped) &&
+      any(lengths(lapply(x$benchmark, unique)) > 1L) &&
+      !identical(x$group_interpretation, "observable")
     if (is.list(x$cor_XU_grid)) {
       cat(sprintf("  Implied APE across %d cor_XU prior(s):\n",
                   length(x$cor_XU_grid)))
+    } else if (several) {
+      cat(sprintf(paste0("  Implied APE for cor_XU in [%g, %g]; |cor_XU| = the ",
+                         "largest multiple\n  correlation of U with %s ",
+                         "(< 0 strongest, > 0 weakest confounding):\n"),
+                  min(x$cor_XU_grid), max(x$cor_XU_grid), cor_label))
     } else {
       cat(sprintf("  Implied APE under Cor(U, residual of %s) in [%g, %g]:\n",
                   cor_label, min(x$cor_XU_grid), max(x$cor_XU_grid)))
@@ -6006,6 +6280,11 @@ print.apesens_result <- function(x, digits = 4, ...) {
       cat(sprintf(
         "\n  Note: some cells were not evaluable (status: %s) and are left\n  out of the range above; an NA bound means that no cell was evaluable.\n  See $details$status.\n",
         paste(bad, collapse = ", ")))
+      if ("partly_infeasible" %in% bad) {
+        cat("  partly_infeasible: some correlations of U with the group up to that size\n",
+            "  have no solution, so the strongest confounding is not defined there.\n",
+            sep = "")
+      }
     }
     ## After 0.9.3: name the rows that rest on part of the cor_XU grid.
     if (!is.null(x$envelope$cells_ok) && !is.null(x$envelope$cells)) {
@@ -7156,12 +7435,12 @@ benchmark_covariates <- function(Y, T_vec, X_design, X_names = NULL,
 }
 
 ## Toward-zero solutions of .group_recover_under_k() on a whole vector of
-## multiples `k` at one common correlation `rho`: their number and the
+## multiples `k` at the member correlations `rho`: their number and the
 ## smallest direction * APE among them (NA when there is none). Same algebra,
 ## vectorised over k; used by structural_multiples() to locate the multiples
 ## at which solutions enter, leave or cross zero.
 .group_scan_k <- function(mo, rho, k, direction, bT, M) {
-  rho <- rep(rho, length(mo$p))
+  if (length(rho) == 1L) rho <- rep(rho, length(mo$p))
   out <- list(n = integer(length(k)), worst = rep(NA_real_, length(k)))
   d <- tryCatch(as.numeric(solve(mo$Sigma, rho)), error = function(e) NULL)
   if (is.null(d) || 1 - sum(rho * d) <= 1e-9) return(out)
@@ -7222,8 +7501,9 @@ structural_multiples <- function(fit, treatment, benchmark,
                                  k_upper = 20,
                                  tol = 1e-6,
                                  vcov_fun = stats::vcov) {
-  if (!is.numeric(cor_XU)) {
-    stop("`cor_XU` must be a numeric vector of benchmark correlations.")
+  if (!is.numeric(cor_XU) && !is.list(cor_XU)) {
+    stop("`cor_XU` must be a numeric vector of benchmark correlations, or for ",
+         "a group a list of named vectors with one correlation per member.")
   }
   .check_cor_grid(cor_XU, "cor_XU")
   if (!is.numeric(k_upper) || length(k_upper) != 1L || !is.finite(k_upper) ||
@@ -7323,7 +7603,19 @@ structural_multiples <- function(fit, treatment, benchmark,
     function(kv) .group_scan_k(mo, rho, kv, direction, bT, M)
   }
 
-  one <- function(spec, rho) {
+  limit_name <- function(lim) {
+    if (is.na(lim)) return(NA_character_)
+    switch(lim,
+           ceiling_exceeded = "outcome",
+           t_residual_infeasible = "treatment",
+           T_no_admissible_root = "treatment",
+           k_rho_singular = "treatment",
+           lim)
+  }
+
+  ## `rho` is a number, or for a group the vector of member correlations;
+  ## `shown` is the value of the cor_XU column.
+  one <- function(spec, rho, shown = rho) {
     ks <- 0.05 * 1.1^(0:ceiling(log(k_upper / 0.05) / log(1.1)))
     ks <- sort(unique(c(ks[ks < k_upper], if (k_upper > 1) 1, k_upper)))
     g <- function(kv) direction * eval_k(spec, rho, kv)$ape
@@ -7331,7 +7623,7 @@ structural_multiples <- function(fit, treatment, benchmark,
     k_max <- Inf; k_zero <- NA_real_; lim <- NA_character_; n_roots <- 0L
     ## A single benchmark is singular at -1 / rho. With a very weak benchmark
     ## the infeasible interval around that point fits between two grid points.
-    singular <- if (rho < 0 && length(spec$members) == 1L) -1 / rho else Inf
+    singular <- if (length(spec$members) == 1L && rho < 0) -1 / rho else Inf
     for (kv in ks) {
       cur <- eval_k(spec, rho, kv)
       if (identical(cur$status, "ok") && !is.null(prev) &&
@@ -7414,16 +7706,11 @@ structural_multiples <- function(fit, treatment, benchmark,
     }
     at1 <- eval_k(spec, rho, 1)
     data.frame(
-      benchmark = spec$name, cor_XU = rho,
+      benchmark = spec$name, cor_XU = shown,
       ape_at_1 = at1$ape,
       k_zero = k_zero,
       k_max = k_max,
-      limit = if (is.na(lim)) NA_character_
-              else switch(lim,
-                          ceiling_exceeded = "outcome",
-                          t_residual_infeasible = "treatment",
-                          k_rho_singular = "treatment",
-                          lim),
+      limit = limit_name(lim),
       ape_at_k_max = if (is.null(at_max)) NA_real_ else at_max$ape,
       r2_T_at_k_max = if (is.null(at_max)) NA_real_ else at_max$r2_T,
       r2_Y_at_k_max = if (is.null(at_max)) NA_real_ else at_max$r2_Y,
@@ -7432,10 +7719,92 @@ structural_multiples <- function(fit, treatment, benchmark,
       stringsAsFactors = FALSE)
   }
 
+  ## A group of two or more variables at a correlation number r other than
+  ## zero: the same two multiples for the strongest (r < 0) or the weakest
+  ## (r > 0) confounding among all correlation vectors with a multiple
+  ## correlation of at most |r| (see .group_extreme).
+  one_ball <- function(spec, r) {
+    mo <- .group_moments(spec$members, Y, T_, X_design, naive_fit)
+    axes <- .group_axes(mo)
+    if (is.null(axes)) {
+      return(one(spec, stats::setNames(rep(0, length(spec$members)),
+                                       spec$members), r))
+    }
+    bT <- stats::coef(naive_fit)[["T_"]]
+    M <- mean(stats::dnorm(stats::predict(naive_fit, type = "link")))
+    ext <- function(kv, start = NULL) {
+      e <- .group_extreme(mo, r, kv, direction, start = start, axes = axes)
+      e$k <- kv
+      e$ape <- if (is.null(e$sol)) NA_real_ else (bT - e$sol$b_T * e$sol$z) * M
+      e
+    }
+    ## bisection between a multiple where `hit` is FALSE and one where it is
+    ## TRUE; returns the results at the two ends
+    halve <- function(lo, hi, hit, tl) {
+      while (hi$k - lo$k > tl * max(1, lo$k)) {
+        mid <- ext((lo$k + hi$k) / 2, lo$point)
+        if (hit(mid)) hi <- mid else lo <- mid
+      }
+      list(lo = lo, hi = hi)
+    }
+    ks <- 0.05 * 1.04^(0:ceiling(log(k_upper / 0.05) / log(1.04)))
+    ks <- sort(unique(c(ks[ks < k_upper], k_upper)))
+    prev <- NULL
+    k_max <- Inf; k_zero <- NA_real_; lim <- NA_character_; at_max <- NULL
+    crossed <- function(e) isTRUE(direction * e$ape <= 0)
+    for (kv in ks) {
+      cur <- ext(kv, prev$point)
+      if (!identical(cur$status, "ok")) {
+        lim <- cur$limit
+        if (is.null(prev)) { k_max <- 0; break }
+        b <- halve(prev, cur, function(e) !identical(e$status, "ok"), tol)
+        at_max <- b$lo; k_max <- at_max$k; lim <- b$hi$limit
+        cur <- at_max
+      }
+      if (is.na(k_zero) && !is.null(prev) && !crossed(prev) && crossed(cur)) {
+        k_zero <- halve(prev, cur, crossed, tol * 1e-3)$hi$k
+      }
+      if (is.finite(k_max)) break
+      prev <- cur
+    }
+    data.frame(
+      benchmark = spec$name, cor_XU = r,
+      ape_at_1 = ext(1)$ape,
+      k_zero = k_zero, k_max = k_max,
+      limit = limit_name(lim),
+      ape_at_k_max = if (is.null(at_max)) NA_real_ else at_max$ape,
+      r2_T_at_k_max = if (is.null(at_max)) NA_real_ else at_max$sol$r2_T,
+      r2_Y_at_k_max = if (is.null(at_max)) NA_real_ else at_max$sol$r2_Y,
+      n_roots = 1L,
+      own_branch = TRUE,
+      stringsAsFactors = FALSE)
+  }
+
+  ## One row per benchmark and entry of cor_XU.
+  is_vec <- is.list(cor_XU) &
+    vapply(cor_XU, function(r) length(r) > 1L || !is.null(names(r)),
+           logical(1L))
   out <- do.call(rbind, lapply(specs, function(spec) {
-    do.call(rbind, lapply(cor_XU, function(rho) one(spec, rho)))
+    do.call(rbind, lapply(seq_along(cor_XU), function(i) {
+      rho <- cor_XU[[i]]
+      if (!is_vec[i]) {
+        return(if (length(spec$members) > 1L && rho != 0) one_ball(spec, rho)
+               else one(spec, rho))
+      }
+      if (!spec$group || !all(spec$members %in% names(rho))) {
+        stop("A vector in `cor_XU` must name every member of a grouped ",
+             "benchmark, e.g. list(c(X1 = 0.3, X2 = 0.1)).")
+      }
+      one(spec, rho[spec$members], NA_real_)
+    }))
   }))
   rownames(out) <- NULL
+  if (any(is_vec)) {
+    out$rho_label <- rep(vapply(cor_XU, function(r) {
+      if (is.null(names(r))) formatC(r, format = "f", digits = 3)
+      else paste(sprintf("%s=%.3f", names(r), r), collapse = ",")
+    }, character(1L)), times = length(specs))
+  }
   attr(out, "naive_ape") <- naive_ape
   attr(out, "k_upper") <- k_upper
   out

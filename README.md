@@ -135,7 +135,7 @@ Additional capabilities:
 
 * The Average Interaction Effect (AIE) of two continuous regressors via `aie_glm_2way_cc()`, following the analytic engine of Radean (2023) (`ginteff`); its range over a loading box calibrated to a benchmark covariate, with a simultaneous bootstrap interval, via `apesens_aie()`; and a simulation-based sensitivity interval via `apesens_aie_sbi()`.
 * Continuous and binary treatments (auto-dispatched). A binary treatment is evaluated by a recursive bivariate probit with the latent correlation fixed at the value the coordinate implies (`binary_fixed_r()`); the earlier simulation path, whose results at k other than 1 were wrong, is deprecated.
-* Grouped benchmarks: a bundle of observables taken together, with a scalar correlation prior or one per member (`cor_XU = list(c(X1 = 0.3, X2 = 0.1))`).
+* Grouped benchmarks: a bundle of observables taken together. A scalar `cor_XU` is then the largest multiple correlation of the confounder with the group (negative: strongest confounding, positive: weakest), so results do not depend on how the group is coded; one correlation per member is `cor_XU = list(c(X1 = 0.3, X2 = 0.1))`.
 * An approximation for several distinct latent confounders, each with its own benchmark, via `apesens_aggregate()`. It is not a bound; its help page says when it is far off.
 * Benchmark-free Robustness Value via `apesens_rv()`.
 * Breakdown-k search on the observable-strength scale via `breakdown_k()`; see its help page for the arguments (it takes the response, treatment and design matrix).
@@ -161,7 +161,7 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 ## Status
 
-Version 1.0.3. What has been checked: the test suite has 1540 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
+Version 1.1.0. What has been checked: the test suite has 1766 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
 Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` is an approximation that can understate or overstate the joint bias. It and the deprecated functions recover the benchmark at `k = 1` and scale, not under the proposed multiple.
 

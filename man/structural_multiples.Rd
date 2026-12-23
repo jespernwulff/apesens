@@ -22,8 +22,13 @@ structural_multiples(fit, treatment, benchmark,
 \item{benchmark}{A covariate name (or several), or a named list of groups,
   as in \code{\link{apesens}}.}
 \item{cor_XU}{Numeric vector of correlations between the omitted variable
-  and the benchmark residual. A scalar is applied to every member of a
-  group. The default has no negative values; see \code{\link{apesens}}.}
+  and the benchmark residual. For a group of two or more variables the size
+  is the largest multiple correlation with the group; a negative value gives
+  the multiples for the strongest confounding, a positive one for the
+  weakest (section \dQuote{Correlation with a group} of
+  \code{\link{apesens}}). A list of named vectors gives one correlation per
+  member instead. The default has no negative values; see
+  \code{\link{apesens}}.}
 \item{k_upper}{Largest multiple examined.}
 \item{tol}{Relative tolerance of the searches.}
 \item{vcov_fun}{Covariance function for the naive fit (not used for the
@@ -52,10 +57,19 @@ benchmark correlation. For a group \code{k_zero} can instead be the multiple
 at which a further solution appears, already past zero. A group is searched
 in steps of 0.1 percent of the multiple, so a solution that exists only
 within a narrower interval can be missed.
+
+For a group and a scalar \code{cor_XU} other than zero, \code{k_max} is, for
+a negative value, the multiple up to which every correlation with the group
+of at most that size has a solution, and for a positive value the multiple up
+to which some correlation has one. \code{k_zero} is the multiple at which the
+strongest, or the weakest, confounding brings the effect to zero. The search
+uses steps of 4 percent of the multiple.
 }
 \value{
 A data frame with one row per benchmark and correlation:
-\item{benchmark, cor_XU}{The cell.}
+\item{benchmark, cor_XU}{The cell. \code{cor_XU} is \code{NA} for a prior
+  with one correlation per member, which a further column \code{rho_label}
+  then describes.}
 \item{ape_at_1}{Implied effect at \eqn{k = 1}.}
 \item{k_zero}{Smallest multiple at which the implied effect is zero or
   past it; \code{NA} when every solution keeps the sign of the naive
@@ -63,13 +77,12 @@ A data frame with one row per benchmark and correlation:
 \item{k_max}{Largest feasible multiple; \code{Inf} when every multiple up to
   \code{k_upper} is feasible.}
 \item{limit}{Which side binds at \code{k_max}: \code{"outcome"} or
-  \code{"treatment"}. For a group it can also be the status of the
-  inversion beyond \code{k_max}, for example \code{"T_no_admissible_root"}:
-  no treatment-side loading satisfies the hypothesis.}
+  \code{"treatment"}.}
 \item{ape_at_k_max, r2_T_at_k_max, r2_Y_at_k_max}{The effect and the
   coordinate at \code{k_max}.}
 \item{n_roots}{Largest number of solutions on the toward-zero branch met in
-  the search.}
+  the search (1 for a group and a scalar \code{cor_XU} other than zero, where
+  the row describes one end over all solutions).}
 \item{own_branch}{For a single benchmark, whether the toward-zero branch is
   the sign product of the hypothesis (at \eqn{k = 1}).}
 }

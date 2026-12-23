@@ -548,30 +548,42 @@ applied to the group’s contribution to the index):</p>
 <span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;   engine    : closed_form</span></span>
 <span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
 <span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;   Implied APE under Cor(U, residual of group {SES}) in [0, 0.2]:</span></span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt;  benchmark k  ape_lo ape_hi    width cells_ok cells</span></span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt;        SES 1 0.12760 0.1316 0.004007        3     3</span></span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt;        SES 2 0.09334 0.1183 0.024939        3     3</span></span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt;        SES 3 0.08082 0.1030 0.022227        2     3</span></span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="co">#&gt;   Note: some cells were not evaluable (status: ceiling_exceeded) and are left</span></span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="co">#&gt;   out of the range above; an NA bound means that no cell was evaluable.</span></span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="co">#&gt;   See $details$status.</span></span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="co">#&gt;   Rows with cells_ok &lt; cells (k = 3) are ranges over part of the</span></span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="co">#&gt;   cor_XU grid only; do not compare them with rows that cover the whole grid.</span></span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;   Implied APE for cor_XU in [0, 0.2]; |cor_XU| = the largest multiple</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;   correlation of U with group {SES} (&lt; 0 strongest, &gt; 0 weakest confounding):</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt;  benchmark k  ape_lo  ape_hi    width cells_ok cells</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt;        SES 1 0.12760 0.13114 0.003541        3     3</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt;        SES 2 0.09334 0.11632 0.022978        3     3</span></span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt;        SES 3 0.07675 0.09911 0.022359        2     3</span></span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="co">#&gt;   Note: some cells were not evaluable (status: ceiling_exceeded) and are left</span></span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="co">#&gt;   out of the range above; an NA bound means that no cell was evaluable.</span></span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="co">#&gt;   See $details$status.</span></span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="co">#&gt;   Rows with cells_ok &lt; cells (k = 3) are ranges over part of the</span></span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt;   cor_XU grid only; do not compare them with rows that cover the whole grid.</span></span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p>For a group, <code>cor_XU</code> is the largest <em>multiple
+correlation</em> of <span class="math inline">\(U\)</span> with the
+group: the correlation of <span class="math inline">\(U\)</span> with
+the best linear combination of the members. All combinations of member
+correlations up to that size are considered. A negative value reports
+the strongest confounding among them and a positive value the weakest,
+so <code>cor_XU = seq(-0.2, 0.2, by = 0.1)</code> covers every <span class="math inline">\(U\)</span> whose multiple correlation with the
+group is at most 0.2. The result does not depend on how the group is
+coded (a variable and its square, centred or not; the dummies of a
+factor with any base level).</p>
 </div>
 <div id="grouped-structural-with-per-x-correlation-prior-multirho" class="section level3">
 <h3>Grouped structural with PER-X correlation prior (multirho)</h3>
-<p>If you suspect <span class="math inline">\(U\)</span> has DIFFERENT
-correlations with each bundle member (e.g., “<span class="math inline">\(U\)</span> is strongly correlated with income but
-weakly with education”), supply a <em>list</em> of named numeric
-vectors, one vector per prior (a plain named vector would be read as
-several scalar priors):</p>
+<p>These correlations belong to the coding in the model. If you suspect
+<span class="math inline">\(U\)</span> has DIFFERENT correlations with
+each bundle member (e.g., “<span class="math inline">\(U\)</span> is
+strongly correlated with income but weakly with education”), supply a
+<em>list</em> of named numeric vectors, one vector per prior (a plain
+named vector would be read as several scalar priors):</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>res_grp_multirho <span class="ot">&lt;-</span> <span class="fu">apesens</span>(fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                             <span class="at">benchmark =</span> <span class="fu">list</span>(<span class="at">SES =</span> <span class="fu">c</span>(<span class="st">&quot;X3&quot;</span>, <span class="st">&quot;X4&quot;</span>)),</span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>                             <span class="at">mode =</span> <span class="st">&quot;structural_range&quot;</span>,</span>

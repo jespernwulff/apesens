@@ -61,10 +61,11 @@ apesens(fit, treatment, benchmark,
     With a negative correlation the implied APE can lie further toward zero,
     so unless a negative correlation can be ruled out, cover both signs, for
     example with \code{seq(-0.2, 0.2, by = 0.1)}. Each entry is one scalar
-    prior; for
-    a grouped benchmark it applies to every member, whose residual is taken
-    on the control variables outside the group. A prior that differs by
-    member is a \emph{list} of named vectors, one per prior, e.g.
+    prior. For a group of two or more variables its size is the largest
+    multiple correlation of \eqn{U} with the group and its sign says which
+    end of the implied range is reported; see the section on the
+    correlation with a group. One correlation per member is a \emph{list} of
+    named vectors, one per prior, e.g.
     \code{list(c(X1 = 0.3, X2 = 0.1))}; the names of a plain numeric vector
     are not used (a warning says so when they are names of group members).
     Not used for binary treatments (a message says so when it is supplied).}
@@ -226,7 +227,8 @@ apesens(fit, treatment, benchmark,
   outcome-side or treatment-side partial \eqn{R^2} would reach one. Such
   cells have \code{NA} values and a \code{status}
   (\code{"ceiling_exceeded"}, \code{"t_residual_infeasible"},
-  \code{"k_rho_singular"}, \code{"T_no_admissible_root"}); the envelope of a
+  \code{"k_rho_singular"}, \code{"T_no_admissible_root"}, and
+  \code{"partly_infeasible"} for a group); the envelope of a
   multiple without an evaluable cell on the toward-zero branch is \code{NA}.
   When a multiple is feasible for some \code{cor_XU} priors only, its range
   is taken over those priors (\code{cells_ok} of \code{cells} in the
@@ -243,7 +245,51 @@ apesens(fit, treatment, benchmark,
   of two or more variables strength is the standard deviation of the group's
   index contribution, each sign product is solved separately, and at
   \eqn{k > 1} a sign product can have several solutions, all of which enter
-  the range (\code{root}).
+  the range (\code{root}, at \code{cor_XU = 0} and for a list of member
+  correlations; the ends reported for other scalar priors are taken over
+  all solutions).
+}
+\section{Correlation with a group}{
+  For a group of two or more variables the calculation needs the
+  correlation of \eqn{U} with every member (each member taken as its
+  residual on the control variables outside the group). One number given to
+  every member would describe a different \eqn{U} for every coding of the
+  group: a variable that has correlation 0.2 with experience and 0.2 with
+  its square does not have correlation 0.2 with centred experience and its
+  square, or with each of two orthogonal polynomials, although all of these
+  give the same probit.
+
+  \code{abs(cor_XU)} is therefore the largest \emph{multiple correlation}
+  of \eqn{U} with the group, that is, its correlation with the best linear
+  combination of the members. It does not depend on how the group is coded.
+  All combinations of member correlations up to that size are considered,
+  and the cell reports one end of what they imply:
+  \itemize{
+    \item \code{cor_XU < 0}: the strongest confounding, the solution that
+      moves the estimate furthest on the sign branch in question;
+    \item \code{cor_XU > 0}: the weakest;
+    \item \code{cor_XU = 0}: \eqn{U} uncorrelated with the group.
+  }
+  With \code{cor_XU = seq(-0.2, 0.2, by = 0.1)} the range therefore covers
+  every \eqn{U} whose multiple correlation with the group is at most 0.2.
+  This is the rule of a single benchmark, for which the correlations up to
+  0.2 are the interval from -0.2 (strongest confounding) to 0.2 (weakest).
+  With the default, which has no negative value, a group's range runs from
+  \eqn{U} uncorrelated with the group to the weakest confounding.
+
+  At a multiple \eqn{k > 1} some of the correlations can have no solution.
+  The strongest confounding is then not defined and the cell is \code{NA}
+  with status \code{"partly_infeasible"}; the weakest is taken over the
+  correlations that have one. The member correlations behind each cell are
+  in \code{attr(result$details, "member_cor")} (not kept by a bootstrap);
+  passing them as a list, as described under \code{cor_XU}, gives the same
+  cell. In a bootstrap both ends are found again in every resample.
+
+  Also at \eqn{k > 1}, the weakest confounding can lie at a multiple
+  correlation below \code{abs(cor_XU)} (two positive values then give the
+  same number) or, when few correlations have a solution, at the edge of
+  those that do. The coverage of the simultaneous interval of a group was
+  checked by simulation at \eqn{k = 1} only.
 }
 \section{Standard errors}{
   Analytic standard errors target the population effect: besides the probit

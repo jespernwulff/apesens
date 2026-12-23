@@ -213,13 +213,14 @@ print(res_grp_struct)
 #>   engine    : closed_form
 #>   naive APE : 0.1384  (SE 0.0051, t 27.15)
 #> 
-#>   Implied APE under Cor(U, residual of group {SES}) in [0, 0.2]:
+#>   Implied APE for cor_XU in [0, 0.2]; |cor_XU| = the largest multiple
+#>   correlation of U with group {SES} (< 0 strongest, > 0 weakest confounding):
 #>   (worst-case-toward-zero across sign branches, range across cor_XU)
 #> 
-#>  benchmark k  ape_lo ape_hi    width cells_ok cells
-#>        SES 1 0.12760 0.1316 0.004007        3     3
-#>        SES 2 0.09334 0.1183 0.024939        3     3
-#>        SES 3 0.08082 0.1030 0.022227        2     3
+#>  benchmark k  ape_lo  ape_hi    width cells_ok cells
+#>        SES 1 0.12760 0.13114 0.003541        3     3
+#>        SES 2 0.09334 0.11632 0.022978        3     3
+#>        SES 3 0.07675 0.09911 0.022359        2     3
 #> 
 #>   Note: some cells were not evaluable (status: ceiling_exceeded) and are left
 #>   out of the range above; an NA bound means that no cell was evaluable.
@@ -231,9 +232,11 @@ print(res_grp_struct)
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 
+For a group, `cor_XU` is the largest *multiple correlation* of $U$ with the group: the correlation of $U$ with the best linear combination of the members. All combinations of member correlations up to that size are considered. A negative value reports the strongest confounding among them and a positive value the weakest, so `cor_XU = seq(-0.2, 0.2, by = 0.1)` covers every $U$ whose multiple correlation with the group is at most 0.2. The result does not depend on how the group is coded (a variable and its square, centred or not; the dummies of a factor with any base level).
+
 ### Grouped structural with PER-X correlation prior (multirho)
 
-If you suspect $U$ has DIFFERENT correlations with each bundle member (e.g., "$U$ is strongly correlated with income but weakly with education"), supply a *list* of named numeric vectors, one vector per prior (a plain named vector would be read as several scalar priors):
+These correlations belong to the coding in the model. If you suspect $U$ has DIFFERENT correlations with each bundle member (e.g., "$U$ is strongly correlated with income but weakly with education"), supply a *list* of named numeric vectors, one vector per prior (a plain named vector would be read as several scalar priors):
 
 
 ``` r

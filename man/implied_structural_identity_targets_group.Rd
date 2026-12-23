@@ -39,12 +39,14 @@
 
   Two forms of \code{cor_XU} are supported:
   \itemize{
-    \item Scalar: applied uniformly to all bundle members.
+    \item Scalar: its size is the largest multiple correlation of \eqn{U}
+      with the group; a negative value gives the strongest confounding among
+      all member correlations up to that size, a positive one the weakest.
     \item Named numeric vector: one correlation per member (requires
       \code{interpretation = "structural"}).
   }
   Under \code{interpretation = "structural"} both forms use the same
-  inversion; a scalar is expanded to a uniform per-member correlation.
+  inversion; for a scalar the member correlations are searched.
 }
 \usage{
 implied_structural_identity_targets_group(group_name, group_members,
@@ -61,11 +63,12 @@ implied_structural_identity_targets_group(group_name, group_members,
   \item{group_members}{Character vector. Variable names in the group.}
   \item{Y, T_vec, X_design}{Response, treatment, design (with intercept).}
   \item{naive_fit}{Optional pre-fitted naive probit. Refit if NULL.}
-  \item{cor_XU}{Either a scalar (uniform across bundle members) OR a
-    named numeric vector with one entry per group member. Under
-    \code{interpretation = "structural"} both forms use the same
-    inversion (see the section on scalar and per-member correlations); the
-    named-vector form requires that interpretation.}
+  \item{cor_XU}{Either a scalar (a multiple correlation, see the section on
+    scalar and per-member correlations) OR a named numeric vector with one
+    entry per group member, which requires
+    \code{interpretation = "structural"}. Under
+    \code{interpretation = "observable"} only the square of the scalar is
+    used.}
   \item{k}{Numeric. Strength multiplier (k = 1 = group-equivalent). The
     group's loadings are recovered under this \code{k}: the
     treatment loading \eqn{x} and the normalized outcome loading \eqn{z}
@@ -86,9 +89,20 @@ implied_structural_identity_targets_group(group_name, group_members,
     multivariate-rho path requires \code{"structural"}.}
 }
 \section{Scalar and per-member correlations}{
-The scalar-rho \code{"structural"} interpretation goes through the same
-joint inversion as the multivariate-rho path, with a uniform
-per-member correlation. A single-member group therefore reproduces the
+The inversion needs one correlation per member. A scalar does not set all of
+them to the same number, because that number would describe a different
+\eqn{U} for every coding of the group (see the section on the correlation
+with a group in \code{\link{apesens}}). It bounds the multiple correlation
+\eqn{\sqrt{\rho'\Sigma^{-1}\rho}}, which no recoding changes, and for each
+orientation of the outcome loading the solution with the largest
+(\code{cor_XU < 0}) or the smallest (\code{cor_XU > 0}) shift
+\eqn{b_T |z|} of the implied effect is returned. \code{solutions} then has
+one row per orientation, \code{rho} and \code{rho_opp} hold the member
+correlations found for \eqn{\gamma_U > 0} and \eqn{\gamma_U < 0}, and the
+status is \code{"partly_infeasible"} when the largest shift is asked for and
+some of the correlations have no solution.
+
+A single-member group reproduces the
 single-variable Mode 3 inversion exactly. The multivariate-rho
 recovery uses T-side bilinear forms that are exact
 for correlated bundles (not only at \code{Sigma_T = I}), the
@@ -188,10 +202,9 @@ loading on \eqn{T} (\code{sign(pi_U) == sign(pi_OLS)}), which reproduces
 (\eqn{\pi = \pi^{ols}/(1+\rho)}) for either sign of the loading.
 For groups with two or more
 members the nonnegative root is taken: \eqn{U} is oriented to load
-nonnegatively on \eqn{T}, and \code{cor_XU} is read relative to that
-orientation. For a bundle whose members load on \eqn{T} with mixed signs no
-single orientation matches every member, so sweep \code{cor_XU} over values
-symmetric about zero (e.g. \code{c(-0.2, -0.1, 0, 0.1, 0.2)}).
+nonnegatively on \eqn{T}, and member correlations given as a named vector
+are read relative to that orientation. A scalar \code{cor_XU} needs no such
+reading: its sign selects the strongest or the weakest confounding.
 }
 
 \section{Methodological framing}{

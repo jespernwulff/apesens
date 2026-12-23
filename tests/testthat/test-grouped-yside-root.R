@@ -145,7 +145,10 @@ test_that("grouped structural ranges mirror exactly when Y or T is recoded", {
     m <- match(paste(bd$k, bd$cor_XU, bd$s_T, -bd$s_Y), key(fd))
     expect_false(anyNA(m))
     expect_equal(fd$ape[m], -bd$ape, tolerance = 1e-10)
-    expect_equal(fd$r2_Y_target[m], bd$r2_Y_target, tolerance = 1e-10)
+    ## (the ends for two or more members come from a search, whose position
+    ## is known to about 1e-8)
+    expect_equal(fd$r2_Y_target[m], bd$r2_Y_target,
+                 tolerance = if (length(b$g) > 1L) 1e-7 else 1e-10)
   }
 })
 

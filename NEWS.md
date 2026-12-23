@@ -1,5 +1,42 @@
 # apesens NEWS
 
+## apesens 1.1.0 (2026-12-23)
+
+Changes what one number for `cor_XU` means when the benchmark is a group of
+two or more variables, so that the results no longer depend on how the group
+is coded. Single benchmarks, groups of one variable, `cor_XU = 0`, priors with
+one correlation per member, binary treatments and `mode = "observable"` are
+unchanged.
+
+### Correlation of the omitted variable with a group
+
+* Until 1.0.3 one number was used as the correlation of the omitted variable
+  with *every* member. The same number then described a different omitted
+  variable for every coding of the group, although the fitted probit was the
+  same. Labor-supply data (`AER::PSID1976`), effect of schooling, experience
+  and its square as the group, `k = 1`, `cor_XU` from -0.2 to 0.2: the range
+  was [0.0184, 0.0292] with experience and its square, [0.0195, 0.0287] with
+  experience centred first, and [0.0209, 0.0279] with orthogonal polynomials.
+* `abs(cor_XU)` is now the largest multiple correlation of the omitted
+  variable with the group (its correlation with the best linear combination
+  of the members), which no recoding changes. All combinations of member
+  correlations up to that size are considered; a negative value reports the
+  strongest confounding among them and a positive value the weakest. For a
+  single benchmark this is what negative and positive values already meant.
+  The range in the example is [0.0172, 0.0298] in every coding.
+* At `k > 1` the strongest confounding has no value once some of the
+  correlations have no solution (status `partly_infeasible`).
+* `structural_multiples()`, the bootstrap, `apesens_simultaneous()` and the
+  plots follow the same rule. In the example the effect reaches zero at 1.23
+  to 2.42 times the benchmark (1.26 to 2.20 under the old rule, with
+  experience and its square).
+* The old calculation is available by naming the members:
+  `cor_XU = list(c(exper = 0.2, exper2 = 0.2))`. `structural_multiples()`
+  accepts such lists as well.
+* The member correlations behind each cell are in
+  `attr(result$details, "member_cor")`.
+* A bootstrap of a grouped structural range takes about a third longer.
+
 ## apesens 1.0.3 (2026-12-22)
 
 Corrects `structural_multiples()` for grouped benchmarks and for very weak

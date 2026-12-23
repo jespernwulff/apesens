@@ -129,9 +129,11 @@ res_grp_struct <- apesens(fit, treatment = "T_",
 print(res_grp_struct)
 ```
 
+For a group, `cor_XU` is the largest *multiple correlation* of $U$ with the group: the correlation of $U$ with the best linear combination of the members. All combinations of member correlations up to that size are considered. A negative value reports the strongest confounding among them and a positive value the weakest, so `cor_XU = seq(-0.2, 0.2, by = 0.1)` covers every $U$ whose multiple correlation with the group is at most 0.2. The result does not depend on how the group is coded (a variable and its square, centred or not; the dummies of a factor with any base level).
+
 ### Grouped structural with PER-X correlation prior (multirho)
 
-If you suspect $U$ has DIFFERENT correlations with each bundle member (e.g., "$U$ is strongly correlated with income but weakly with education"), supply a *list* of named numeric vectors, one vector per prior (a plain named vector would be read as several scalar priors):
+These correlations belong to the coding in the model. If you suspect $U$ has DIFFERENT correlations with each bundle member (e.g., "$U$ is strongly correlated with income but weakly with education"), supply a *list* of named numeric vectors, one vector per prior (a plain named vector would be read as several scalar priors):
 
 ```{r}
 res_grp_multirho <- apesens(fit, treatment = "T_",

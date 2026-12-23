@@ -8,8 +8,10 @@ pr <- binomial("probit")
 ## ---- structural_multiples() ----------------------------------------------------------
 
 ## Two correlated benchmark variables that raise the treatment and the
-## outcome. With a strong positive correlation prior a second solution on the
-## branch toward zero appears at k > 1.
+## outcome. When U has a strong positive correlation with each of them, a
+## second solution on the branch toward zero appears at k > 1. (One
+## correlation per member: a scalar prior is a multiple correlation since
+## 1.1.0, see test-group-cor.R.)
 v103_group <- function() {
   set.seed(21); n <- 1500
   V1 <- rnorm(n); V2 <- 0.9 * V1 + sqrt(1 - 0.81) * rnorm(n); W <- rnorm(n)
@@ -27,16 +29,18 @@ test_that("structural_multiples() counts every solution of a grouped benchmark",
   bT <- coef(nf)[["T_"]]
   M <- mean(dnorm(predict(nf, type = "link")))
   expect_gt(bT, 0)
+  each <- function(rho) c(V1 = rho, V2 = rho)
   ## every toward-zero solution at one multiple, from the inversion itself
   apes <- function(rho, k) {
     s <- suppressWarnings(implied_structural_identity_targets_group(
-      "g", G$g, d$Y, d$T_, mm, naive_fit = nf, cor_XU = rho, k = k))$solutions
+      "g", G$g, d$Y, d$T_, mm, naive_fit = nf, cor_XU = each(rho), k = k))$solutions
     if (is.null(s)) return(numeric(0))
     s <- s[s$orientation > 0, ]
     (bT - s$b_T * s$z) * M
   }
   rhos <- c(0, 0.3, 0.6, 0.7)
-  sm <- structural_multiples(fit, "T_", G, cor_XU = rhos, k_upper = 8)
+  sm <- structural_multiples(fit, "T_", G, cor_XU = lapply(rhos, each),
+                             k_upper = 8)
   ks <- exp(seq(log(0.05), log(8), length.out = 350))
   several <- logical(length(rhos))
   for (i in seq_along(rhos)) {
@@ -53,7 +57,7 @@ test_that("structural_multiples() counts every solution of a grouped benchmark",
       expect_lte(min(apes(rhos[i], sm$k_zero[i] * (1 + 1e-7))), 1e-7)
       expect_gt(min(apes(rhos[i], sm$k_zero[i] * (1 - 1e-5))), 0)
       ## the range of apesens() says the same
-      env <- apesens(fit, "T_", G, cor_XU = rhos[i], progress = FALSE,
+      env <- apesens(fit, "T_", G, cor_XU = list(each(rhos[i])), progress = FALSE,
                      k = sm$k_zero[i] * c(1 - 1e-5, 1 + 1e-7))$envelope
       expect_gt(env$ape_lo[1L], 0)
       expect_lte(env$ape_lo[2L], 1e-7)
