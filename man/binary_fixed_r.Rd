@@ -43,7 +43,7 @@ latent_benchmark_r2(fit, treatment, benchmark)
     \code{-1}).}
   \item{alpha}{Level of the reported confidence interval.}
   \item{cluster}{Optional length-\eqn{n} cluster identifier for a
-    cluster-robust sandwich variance.}
+    cluster-robust sandwich variance. Missing identifiers are an error.}
   \item{benchmark}{Character vector: one covariate name, or several for a
     group.}
 }

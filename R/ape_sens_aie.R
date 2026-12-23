@@ -453,7 +453,7 @@ apesens_aie <- function(fit, interaction_vars, benchmark,
         stop("`cluster` must have length n (= ", n, ", the rows of the ",
              "fit); got length ", length(cluster), ".")
       }
-      cluster_idx_list <- split(seq_len(n), as.character(cluster))
+      cluster_idx_list <- split(seq_len(n), .check_cluster_ids(cluster))
       unique_clusters <- names(cluster_idx_list)
       G <- length(unique_clusters)
       sample_idx_fun <- function() {

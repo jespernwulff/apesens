@@ -56,7 +56,8 @@ plot_sensitivity_curve(fit, treatment, result = NULL, boot = NULL,
     \code{\link{apesens}}. Continuous treatments only; for a binary treatment
     the fixed-correlation fit has its own sandwich covariance.}
   \item{cluster}{Optional cluster identifiers (length n) for cluster-robust
-    standard errors of the fixed-correlation fits. Binary treatments only.}
+    standard errors of the fixed-correlation fits. Binary treatments only.
+    Missing identifiers are an error.}
   \item{side}{Which sign products of the benchmark multiples to draw:
     \code{"both"} (default) or \code{"toward_zero"}. One value, or one per
     entry of \code{result}.}

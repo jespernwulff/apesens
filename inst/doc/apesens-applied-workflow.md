@@ -17,7 +17,7 @@ This vignette walks through the `apesens` applied workflow for probit-model sens
 - **Three answer modes**: observable, strict structural, generalized structural (with cor_XU prior).
 - **Grouped benchmarks** — sensemakr-style joint partial-$R^2$ anchoring.
 - **Multivariate-rho** priors for groups.
-- **Multi-confounder aggregation** — `apesens_aggregate()` for K independent omitted variables.
+- **Multi-confounder aggregation** — `apesens_aggregate()`, an approximation for K independent omitted variables.
 - **Benchmark-free Robustness Value** — `apesens_rv()`, the analog of `sensemakr::sensemakr()`'s RV.
 - Bootstrap CIs and recommended applied workflows.
 
@@ -104,6 +104,9 @@ print(res_obs)
 #>         X1  2  2  0.03464 0.005925  5.846   0.3821   0.3158  FALSE
 #>         X1  3  3 -0.04889 0.007077 -6.907   0.5731   0.4736  FALSE
 #> 
+#>   se and t take the benchmark's estimated strength as given;
+#>   bootstrap = TRUE estimates it again in every resample.
+#> 
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 
@@ -148,7 +151,7 @@ print(res_struct)
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 
-The envelope spans `cor_XU` ∈ [0, 0.3] and gives a defensible range under the structural-equivalence interpretation.
+The envelope spans `cor_XU` ∈ [0, 0.3]. This grid contains no negative correlation; unless a negative one can be ruled out, cover both signs, for example with `cor_XU = seq(-0.2, 0.2, by = 0.1)`.
 
 ## Grouped benchmarks (bundle of correlated proxies)
 
@@ -179,6 +182,9 @@ print(res_grp_obs)
 #>        SES  1  1 0.1285 0.005140 24.99  0.01427   0.1244  FALSE
 #>        SES  2  2 0.1184 0.005191 22.80  0.02854   0.2488  FALSE
 #>        SES  3  3 0.1081 0.005251 20.58  0.04281   0.3732  FALSE
+#> 
+#>   se and t take the benchmark's estimated strength as given;
+#>   bootstrap = TRUE estimates it again in every resample.
 #> 
 #>   See ?apesens for the three modes and bootstrap option.
 ```
@@ -302,6 +308,9 @@ print(res_bin)
 #>         X1 1  0.08892 0.3455 0.2565  0.08892  5.963 0.2434 0.1732     ok
 #>         X1 2 -0.06066 0.4849 0.5455 -0.06066 -4.636 0.4868 0.3465     ok
 #> 
+#>   t_wc takes the benchmark's estimated strength as given;
+#>   bootstrap = TRUE estimates it again in every resample.
+#> 
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 
@@ -309,7 +318,7 @@ print(res_bin)
 
 ## Multi-confounder aggregation: `apesens_aggregate()`
 
-When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a different observable, use `apesens_aggregate()`. The procedure treats each entry as one distinct latent factor and aggregates their joint structural strengths.
+When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a different observable, use `apesens_aggregate()`. The procedure treats each entry as one distinct latent factor, adds up the squared loadings, and evaluates one confounder with these totals. The result is an approximation, not a bound: it tends to understate the joint bias when the confounders have similar loadings, and it overstates it, sometimes by a large factor, when they differ in how strongly, or with which sign, they relate to the treatment and the outcome (see `?apesens_aggregate`).
 
 
 ``` r
@@ -340,6 +349,7 @@ print(res_agg)
 #>  2 -0.06481 -0.06334 0.001463
 #> 
 #>   Each entry treated as an INDEPENDENT confounder.
+#>   This is an approximation, not a bound; see ?apesens_aggregate.
 #>   Recovered structural strengths per spec:
 #>     [1] X1: pi=0.5402 gamma_struct=0.7551
 #>     [2] X3+X4: pi=0.1338 gamma_struct=0.4150

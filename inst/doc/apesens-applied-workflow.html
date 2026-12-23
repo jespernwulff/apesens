@@ -355,8 +355,8 @@ generalized structural (with cor_XU prior).</li>
 partial-<span class="math inline">\(R^2\)</span> anchoring.</li>
 <li><strong>Multivariate-rho</strong> priors for groups.</li>
 <li><strong>Multi-confounder aggregation</strong> —
-<code>apesens_aggregate()</code> for K independent omitted
-variables.</li>
+<code>apesens_aggregate()</code>, an approximation for K independent
+omitted variables.</li>
 <li><strong>Benchmark-free Robustness Value</strong> —
 <code>apesens_rv()</code>, the analog of
 <code>sensemakr::sensemakr()</code>’s RV.</li>
@@ -439,7 +439,10 @@ the APE be?”</p>
 <span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt;         X1  2  2  0.03464 0.005925  5.846   0.3821   0.3158  FALSE</span></span>
 <span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt;         X1  3  3 -0.04889 0.007077 -6.907   0.5731   0.4736  FALSE</span></span>
 <span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt;   se and t take the benchmark&#39;s estimated strength as given;</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p>The envelope shows the implied APE at <span class="math inline">\(k =
 1, 2, 3\)</span> multiples of <code>X1</code>’s observable strength.</p>
 </div>
@@ -481,8 +484,10 @@ truth.</p>
 <span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
 <span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
-<p>The envelope spans <code>cor_XU</code> ∈ [0, 0.3] and gives a
-defensible range under the structural-equivalence interpretation.</p>
+<p>The envelope spans <code>cor_XU</code> ∈ [0, 0.3]. This grid contains
+no negative correlation; unless a negative one can be ruled out, cover
+both signs, for example with
+<code>cor_XU = seq(-0.2, 0.2, by = 0.1)</code>.</p>
 </div>
 </div>
 <div id="grouped-benchmarks-bundle-of-correlated-proxies" class="section level2">
@@ -514,7 +519,10 @@ SES), use a grouped benchmark.</p>
 <span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;        SES  2  2 0.1184 0.005191 22.80  0.02854   0.2488  FALSE</span></span>
 <span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;        SES  3  3 0.1081 0.005251 20.58  0.04281   0.3732  FALSE</span></span>
 <span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt;   se and t take the benchmark&#39;s estimated strength as given;</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p>The bundle’s <em>joint</em> partial <span class="math inline">\(R^2\)</span> typically exceeds any single
 member’s, so a SES-bundle confounder is treated as stronger than X3 or
 X4 alone.</p>
@@ -640,7 +648,10 @@ inadmissible.</p>
 <span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt;         X1 1  0.08892 0.3455 0.2565  0.08892  5.963 0.2434 0.1732     ok</span></span>
 <span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt;         X1 2 -0.06066 0.4849 0.5455 -0.06066 -4.636 0.4868 0.3465     ok</span></span>
 <span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;   t_wc takes the benchmark&#39;s estimated strength as given;</span></span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p><code>ape_wc</code> is the worst case toward zero, the branch whose
 sign product equals the sign of the naive APE. For binary treatments the
 multiples scale the partial <span class="math inline">\(R^2\)</span>s
@@ -652,8 +663,13 @@ across the two cases.</p>
 <h2>Multi-confounder aggregation: <code>apesens_aggregate()</code></h2>
 <p>When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a
 different observable, use <code>apesens_aggregate()</code>. The
-procedure treats each entry as one distinct latent factor and aggregates
-their joint structural strengths.</p>
+procedure treats each entry as one distinct latent factor, adds up the
+squared loadings, and evaluates one confounder with these totals. The
+result is an approximation, not a bound: it tends to understate the
+joint bias when the confounders have similar loadings, and it overstates
+it, sometimes by a large factor, when they differ in how strongly, or
+with which sign, they relate to the treatment and the outcome (see
+<code>?apesens_aggregate</code>).</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>res_agg <span class="ot">&lt;-</span> <span class="fu">apesens_aggregate</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  fit, <span class="at">treatment =</span> <span class="st">&quot;T_&quot;</span>,</span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">confounder_list =</span> <span class="fu">list</span>(</span>
@@ -681,9 +697,10 @@ their joint structural strengths.</p>
 <span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt;  2 -0.06481 -0.06334 0.001463</span></span>
 <span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt;   Each entry treated as an INDEPENDENT confounder.</span></span>
-<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;   Recovered structural strengths per spec:</span></span>
-<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt;     [1] X1: pi=0.5402 gamma_struct=0.7551</span></span>
-<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt;     [2] X3+X4: pi=0.1338 gamma_struct=0.4150</span></span></code></pre></div>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;   This is an approximation, not a bound; see ?apesens_aggregate.</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt;   Recovered structural strengths per spec:</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt;     [1] X1: pi=0.5402 gamma_struct=0.7551</span></span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a><span class="co">#&gt;     [2] X3+X4: pi=0.1338 gamma_struct=0.4150</span></span></code></pre></div>
 <p>When to use which:</p>
 <ul>
 <li>Single hypothesized confounder, one proxy →

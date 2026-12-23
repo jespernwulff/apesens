@@ -1374,6 +1374,18 @@ sensitivity_sweep <- function(Y, T_vec, X_design,
 ##                    and flagged in the output.
 ## ============================================================================
 
+## After 1.0.2: the rows of benchmark_covariates() for the benchmarks asked
+## for (every covariate when NULL). The table used to be computed for every
+## covariate, each with its own refit, and again in every bootstrap resample.
+## A name that is not a column falls back to the full table, so that the
+## caller's own message on an unknown benchmark is unchanged.
+.benchmark_table_for <- function(benchmarks, Y, T_vec, X_design, vcov_fun) {
+  if (!is.null(benchmarks) &&
+      !all(benchmarks %in% colnames(X_design)[-1L])) benchmarks <- NULL
+  benchmark_covariates(Y, T_vec, X_design, X_names = unique(benchmarks),
+                       vcov_fun = vcov_fun)
+}
+
 benchmark_sensitivity <- function(Y, T_vec, X_design, naive_fit,
                                   benchmark_table = NULL,
                                   benchmarks = NULL,
@@ -1389,8 +1401,8 @@ benchmark_sensitivity <- function(Y, T_vec, X_design, naive_fit,
                                   verbose = FALSE) {
   engine <- match.arg(engine)
   if (is.null(benchmark_table)) {
-    benchmark_table <- benchmark_covariates(Y, T_vec, X_design,
-                                             vcov_fun = vcov_fun)
+    benchmark_table <- .benchmark_table_for(benchmarks, Y, T_vec, X_design,
+                                            vcov_fun)
   }
   if (is.null(benchmarks)) benchmarks <- as.character(benchmark_table$covariate)
 
@@ -2627,6 +2639,20 @@ binary_structural_simulation_grouped <- function(fit, treatment,
 }
 
 ## ============================================================================
+## Internal: cluster ids as character, or a stop when some are missing.
+## After 1.0.2: split() drops rows without an id, so the bootstrap used to
+## resample the other rows only, without saying so.
+.check_cluster_ids <- function(cluster) {
+  id <- as.character(cluster)
+  n_na <- sum(is.na(cluster) | is.na(id))
+  if (n_na > 0L) {
+    stop("`cluster` is missing for ", n_na, " of ", length(id), " rows, and ",
+         "a row without an id belongs to no cluster. Give every row an id, ",
+         "or refit the model on the rows that have one.", call. = FALSE)
+  }
+  id
+}
+
 ## Internal: run bootstrap replicates serially or on a PSOCK cluster, with an
 ## optional text progress bar (added v0.7.9). Centralises the serial/parallel
 ## dispatch shared by the bootstrap_* wrappers.
@@ -2759,7 +2785,7 @@ bootstrap_binary_structural_simulation <- function(fit, treatment, benchmark,
     if (length(cluster) != n) {
       stop("`cluster` must have length n; got length ", length(cluster), ".")
     }
-    cluster_chr <- as.character(cluster)
+    cluster_chr <- .check_cluster_ids(cluster)
     cluster_idx_list <- split(seq_len(n), cluster_chr)
     unique_clusters <- names(cluster_idx_list)
     G <- length(unique_clusters)
@@ -2959,7 +2985,7 @@ bootstrap_binary_structural_simulation_grouped <- function(fit, treatment,
     if (length(cluster) != n) {
       stop("`cluster` must have length n; got length ", length(cluster), ".")
     }
-    cluster_chr <- as.character(cluster)
+    cluster_chr <- .check_cluster_ids(cluster)
     cluster_idx_list <- split(seq_len(n), cluster_chr)
     unique_clusters <- names(cluster_idx_list)
     G <- length(unique_clusters)
@@ -3134,20 +3160,11 @@ bootstrap_binary_structural_simulation_grouped <- function(fit, treatment,
 ## the bundle and call .multirho_recover to get the structural q's. Returns
 ## the same result schema as implied_structural_identity_targets_group()'s
 ## "structural" branch, with the multivariate-rho-correct targets.
-.implied_structural_group_multirho <- function(group_name, group_members,
-                                                rho_vec, k,
-                                                Y, T_vec, X_design,
-                                                naive_fit, vcov_fun) {
-  ## v0.8.0 REWRITE. Inputs to .multirho_recover now all live in the
-  ## T-side space (bundle residualized on X_minus, standardized):
-  ##   - gamma_naive is scaled by sd_T (pre-v0.8.0 used sd_Y, the
-  ##     (T, X_minus)-residual sd — a different space than Sigma_T).
-  ##   - the observed Var(T | X_minus, bundle) identifies the structural
-  ##     T-error variance s2 (B2 fix) instead of assuming s2 = 1.
-  ##   - v0.9.3: the inversion is done under the proposed k (the group's
-  ##     loadings are recovered in the model in which U is k times as strong
-  ##     as the group), with the observed Var(T | X) held fixed. Versions
-  ##     <= 0.9.2 inverted at k = 1 and scaled, holding s2 fixed.
+## Moments that the grouped inversion needs, in the space of the bundle
+## residualized on the other controls and standardized: the OLS coefficients
+## of T (p), the naive probit coefficients per SD (g), the correlation matrix
+## of the bundle (Sigma) and the observed Var(T | X) (w2).
+.group_moments <- function(group_members, Y, T_vec, X_design, naive_fit) {
   K <- length(group_members)
   X_minus_G <- X_design[, setdiff(colnames(X_design), group_members),
                          drop = FALSE]
@@ -3179,6 +3196,25 @@ bootstrap_binary_structural_simulation_grouped <- function(fit, treatment,
   ## standardized X_minus-residual scale (per SD of G_res_T columns).
   gamma_naive_orig <- coef(naive_fit)[group_members]
   gamma_naive_tilde <- as.numeric(gamma_naive_orig * sd_T)
+  list(p = pi_tilde, g = gamma_naive_tilde, Sigma = Sigma_T, w2 = w2_obs)
+}
+
+.implied_structural_group_multirho <- function(group_name, group_members,
+                                                rho_vec, k,
+                                                Y, T_vec, X_design,
+                                                naive_fit, vcov_fun) {
+  ## v0.8.0 REWRITE. Inputs to .multirho_recover now all live in the
+  ## T-side space (bundle residualized on X_minus, standardized):
+  ##   - gamma_naive is scaled by sd_T (pre-v0.8.0 used sd_Y, the
+  ##     (T, X_minus)-residual sd — a different space than Sigma_T).
+  ##   - the observed Var(T | X_minus, bundle) identifies the structural
+  ##     T-error variance s2 (B2 fix) instead of assuming s2 = 1.
+  ##   - v0.9.3: the inversion is done under the proposed k (the group's
+  ##     loadings are recovered in the model in which U is k times as strong
+  ##     as the group), with the observed Var(T | X) held fixed. Versions
+  ##     <= 0.9.2 inverted at k = 1 and scaled, holding s2 fixed.
+  K <- length(group_members)
+  mo <- .group_moments(group_members, Y, T_vec, X_design, naive_fit)
 
   ## v0.9.3: a group of one follows the signed scalar rule: U is oriented
   ## like the benchmark and (pi_U, gamma_U) = k (pi_j, gamma_j). Matching
@@ -3214,10 +3250,9 @@ bootstrap_binary_structural_simulation_grouped <- function(fit, treatment,
   ## them all; the top-level fields describe the first solution of each
   ## orientation (smallest treatment loading, then smallest outcome loading),
   ## which is the only one in the regular case.
-  rec <- .group_recover_under_k(pi_OLS = pi_tilde,
-                                gamma_naive = gamma_naive_tilde,
-                                Sigma_T = Sigma_T, rho_vec = rho_vec,
-                                var_T_resid = w2_obs, k = k)
+  rec <- .group_recover_under_k(pi_OLS = mo$p, gamma_naive = mo$g,
+                                Sigma_T = mo$Sigma, rho_vec = rho_vec,
+                                var_T_resid = mo$w2, k = k)
   sol <- rec$solutions
   pick <- function(o) {
     if (is.null(sol) || nrow(sol) == 0L) return(NULL)
@@ -4268,7 +4303,7 @@ bootstrap_structural_range <- function(Y, T_vec, X_design,
       stop("`cluster` must have length n (=", n, "); got length ",
            length(cluster), ".")
     }
-    cluster_chr <- as.character(cluster)
+    cluster_chr <- .check_cluster_ids(cluster)
     cluster_idx_list <- split(seq_len(n), cluster_chr)
     unique_clusters <- names(cluster_idx_list)
     G <- length(unique_clusters)
@@ -4474,8 +4509,8 @@ breakdown_k <- function(benchmark_name,
   }
 
   if (is.null(benchmark_table)) {
-    benchmark_table <- benchmark_covariates(Y, T_vec, X_design,
-                                             vcov_fun = vcov_fun)
+    benchmark_table <- .benchmark_table_for(benchmark_name, Y, T_vec, X_design,
+                                            vcov_fun)
   }
   bt_row <- benchmark_table[benchmark_table$covariate == benchmark_name, ,
                             drop = FALSE]
@@ -4671,7 +4706,7 @@ breakdown_k <- function(benchmark_name,
       stop("`cluster` must have length n (=", n, "); got length ",
            length(cluster), ".")
     }
-    cluster_chr <- as.character(cluster)
+    cluster_chr <- .check_cluster_ids(cluster)
     cluster_idx_list <- split(seq_len(n), cluster_chr)
     unique_clusters <- names(cluster_idx_list)
     G <- length(unique_clusters)
@@ -5211,6 +5246,7 @@ breakdown_k <- function(benchmark_name,
     stop("`cluster` must have length n (=", length(T_), "); got length ",
          length(cluster), ".")
   }
+  if (!is.null(cluster)) .check_cluster_ids(cluster)
   list(Y = chk$Y, T_ = T_,
        X = .fixed_r_design(T_, mm[, setdiff(colnames(mm), treatment),
                                   drop = FALSE]))
@@ -5484,6 +5520,7 @@ apesens <- function(fit, treatment, benchmark,
            ". Pass the variable itself (not its name or a formula), and if ",
            "glm() dropped rows with missing values, drop the same rows.")
     }
+    if (!is.null(cluster)) .check_cluster_ids(cluster)
     ## After 0.9.3: also say so when a structural mode was asked for by name
     ## (it used to be replaced by "observable" without a word).
     ign <- c(if (mode_given && !identical(mode, "observable"))
@@ -5828,6 +5865,18 @@ apesens <- function(fit, treatment, benchmark,
   result
 }
 
+## After 1.0.2: what the standard errors, or the columns of a bootstrap table
+## with one row per cell, stand for.
+.print_se_note <- function(bootstrap, what) {
+  if (isTRUE(bootstrap)) {
+    cat("\n  ape and se are the mean and the standard deviation over the resamples;\n",
+        "  the estimate itself is in the same call without bootstrap.\n", sep = "")
+  } else {
+    cat("\n  ", what, " the benchmark's estimated strength as given;\n",
+        "  bootstrap = TRUE estimates it again in every resample.\n", sep = "")
+  }
+}
+
 print.apesens_result <- function(x, digits = 4, ...) {
   cat("\napesens \u2014 sensitivity analysis for the APE\n")
   cat(strrep("=", 50), "\n", sep = "")
@@ -5878,6 +5927,7 @@ print.apesens_result <- function(x, digits = 4, ...) {
           "  (status optim_did_not_converge); their values are unreliable.\n",
           sep = "")
     }
+    if (!isTRUE(x$bootstrap)) .print_se_note(FALSE, "t_wc takes")
   } else if (x$mode == "structural_range") {
     cor_label <- if (isTRUE(x$grouped))
       sprintf("group {%s}",
@@ -5930,6 +5980,7 @@ print.apesens_result <- function(x, digits = 4, ...) {
       cat("  with the treatment or with the outcome reaches one, so no omitted\n")
       cat("  variable has that strength.\n")
     }
+    .print_se_note(x$bootstrap, "se and t take")
   } else {
     if (isTRUE(x$bootstrap)) {
       cat("  Strict structural identity (assumes X \u22a5 U;\n")
@@ -5939,6 +5990,7 @@ print.apesens_result <- function(x, digits = 4, ...) {
       cat("  Strict structural identity (assumes X \u22a5 U):\n\n")
       print(x$details, row.names = FALSE, digits = digits)
     }
+    .print_se_note(x$bootstrap, "se and t take")
   }
 
   ## v0.8.1 (audit B5): flag non-evaluable cells behind NA envelope bounds.
@@ -6290,6 +6342,7 @@ apesens_rv <- function(fit, treatment,
   ## construction (which over-corrects). engine = "construction" keeps the old
   ## path as an explicit cross-check.
   if (T_type == "binary" && engine == "closed_form") {
+    if (!is.null(cluster)) .check_cluster_ids(cluster)
     rv <- .binary_rv_diag(Y, T_, .fixed_r_design(T_, X_design), alpha = alpha,
                           cap_r2 = cap_r2, n_grid = n_grid, cluster = cluster)
     result <- list(rv_q = rv$rv_q, rv_qa = rv$rv_qa, alpha = alpha,
@@ -6704,6 +6757,7 @@ print.apesens_aggregate_result <- function(x, digits = 4, ...) {
   cat("  (worst-case-toward-zero per (k, cor_XU); span across cor_XU)\n\n")
   print(x$envelope, row.names = FALSE, digits = digits)
   cat("\n  Each entry treated as an INDEPENDENT confounder.\n")
+  cat("  This is an approximation, not a bound; see ?apesens_aggregate.\n")
   cat("  Recovered structural strengths per spec:\n")
   for (i in seq_along(x$spec_strengths)) {
     s <- x$spec_strengths[[i]]
@@ -7101,6 +7155,44 @@ benchmark_covariates <- function(Y, T_vec, X_design, X_names = NULL,
   do.call(rbind, rows)
 }
 
+## Toward-zero solutions of .group_recover_under_k() on a whole vector of
+## multiples `k` at one common correlation `rho`: their number and the
+## smallest direction * APE among them (NA when there is none). Same algebra,
+## vectorised over k; used by structural_multiples() to locate the multiples
+## at which solutions enter, leave or cross zero.
+.group_scan_k <- function(mo, rho, k, direction, bT, M) {
+  rho <- rep(rho, length(mo$p))
+  out <- list(n = integer(length(k)), worst = rep(NA_real_, length(k)))
+  d <- tryCatch(as.numeric(solve(mo$Sigma, rho)), error = function(e) NULL)
+  if (is.null(d) || 1 - sum(rho * d) <= 1e-9) return(out)
+  c_val <- sum(rho * d); q <- 1 - c_val; w2 <- mo$w2
+  Sp <- as.numeric(mo$Sigma %*% mo$p); Sg <- as.numeric(mo$Sigma %*% mo$g)
+  pp <- sum(mo$p * Sp); gg <- sum(mo$g * Sg); gp <- sum(mo$g * Sp)
+  pr <- sum(mo$p * rho); gr <- sum(mo$g * rho)
+  ## both roots of a2 t^2 + a1 t + a0 = 0, NA when complex
+  roots <- function(a2, a1, a0) {
+    disc <- a1^2 - 4 * a2 * a0
+    disc[!is.na(disc) & disc < 0] <- NA
+    h <- -(a1 + ifelse(a1 >= 0, 1, -1) * sqrt(disc)) / 2
+    list(h / a2, a0 / h)
+  }
+  for (x in roots(k^-2 - c_val, rep(2 * pr, length(k)), -pp)) {
+    x[!is.finite(x) | x < 0 | q * x^2 >= w2 * (1 - 1e-12)] <- NA
+    b_T <- x * q / w2
+    v <- q * (1 - q * x^2 / w2)
+    Re <- c_val - 2 * b_T * pr + b_T^2 * pp
+    for (z in roots(k^-2 - Re, 2 * (gr - b_T * gp), -gg)) {
+      ok <- is.finite(z) & v * z^2 < 1 - 1e-12 & sign(z) == direction
+      ok[is.na(ok)] <- FALSE
+      out$n <- out$n + ok
+      out$worst <- pmin(out$worst,
+                        ifelse(ok, direction * (bT - b_T * z) * M, NA),
+                        na.rm = TRUE)
+    }
+  }
+  out
+}
+
 ## ============================================================================
 ## structural_multiples() -- v0.9.3
 ##
@@ -7109,15 +7201,20 @@ benchmark_covariates <- function(Y, T_vec, X_design, X_names = NULL,
 ## benchmark" is not feasible for every k: beyond some multiple the implied
 ## outcome-side (or treatment-side) partial R2 would reach one. For each
 ## benchmark correlation this function returns
-##   k_zero : the multiple at which the implied APE on the branch that moves
-##            the estimate toward zero is exactly zero (the benchmark-scale
-##            counterpart of the point-estimate robustness value), NA when
-##            the APE keeps its sign on the whole feasible interval;
+##   k_zero : the smallest multiple at which a solution on the branch that
+##            moves the estimate toward zero has an implied APE of zero or
+##            beyond (the benchmark-scale counterpart of the point-estimate
+##            robustness value), NA when every solution keeps the sign of the
+##            naive APE on the whole feasible interval;
 ##   k_max  : the upper end of the interval of feasible multiples that starts
 ##            at zero (Inf when every multiple up to `k_upper` is feasible).
 ## The feasible multiples need not form one interval when cor_XU < 0 (the
 ## inversion is singular at k = -1 / cor_XU and can be feasible again beyond
-## it); k_max refers to the first interval.
+## it), and for a group also with a positive correlation; k_max refers to the
+## first interval.
+## After 1.0.2: a group of two or more variables can have several solutions of
+## one orientation at k > 1. All of them count, as in apesens(); the function
+## used to follow the one with the smallest loadings.
 ## Continuous treatment only. Benchmarks are specified as in apesens().
 ## ============================================================================
 structural_multiples <- function(fit, treatment, benchmark,
@@ -7203,12 +7300,27 @@ structural_multiples <- function(fit, treatment, benchmark,
       return(list(k = kv, ape = NA_real_, status = brs$status, n = 0L,
                   own = NA, r2_T = NA_real_, r2_Y = NA_real_))
     }
-    s <- brs$sols[1L, , drop = FALSE]
-    res <- .eval_one_query_closed_form(
-      s$r2_T, s$r2_Y, 1L, as.integer(direction), Y, T_, X_design,
-      naive_fit = naive_fit, vcov_fun = vcov_fun, clamp = 1 - 1e-12)
-    list(k = kv, ape = res$ape, status = "ok", n = nrow(brs$sols),
+    ## the solution whose effect lies furthest toward zero, and past it
+    apes <- vapply(seq_len(nrow(brs$sols)), function(i) {
+      .eval_one_query_closed_form(
+        brs$sols$r2_T[i], brs$sols$r2_Y[i], 1L, as.integer(direction),
+        Y, T_, X_design, naive_fit = naive_fit, vcov_fun = vcov_fun,
+        clamp = 1 - 1e-12)$ape
+    }, numeric(1L))
+    i <- which.min(direction * apes)
+    s <- brs$sols[i, , drop = FALSE]
+    list(k = kv, ape = apes[i], status = "ok", n = nrow(brs$sols),
          own = s$own, r2_T = s$r2_T, r2_Y = s$r2_Y)
+  }
+
+  ## For a group of two or more variables: a function of the multiple that
+  ## gives the number of toward-zero solutions and the smallest
+  ## direction * APE among them.
+  group_scan <- function(spec, rho) {
+    mo <- .group_moments(spec$members, Y, T_, X_design, naive_fit)
+    bT <- stats::coef(naive_fit)[["T_"]]
+    M <- mean(stats::dnorm(stats::predict(naive_fit, type = "link")))
+    function(kv) .group_scan_k(mo, rho, kv, direction, bT, M)
   }
 
   one <- function(spec, rho) {
@@ -7217,8 +7329,16 @@ structural_multiples <- function(fit, treatment, benchmark,
     g <- function(kv) direction * eval_k(spec, rho, kv)$ape
     prev <- NULL
     k_max <- Inf; k_zero <- NA_real_; lim <- NA_character_; n_roots <- 0L
+    ## A single benchmark is singular at -1 / rho. With a very weak benchmark
+    ## the infeasible interval around that point fits between two grid points.
+    singular <- if (rho < 0 && length(spec$members) == 1L) -1 / rho else Inf
     for (kv in ks) {
       cur <- eval_k(spec, rho, kv)
+      if (identical(cur$status, "ok") && !is.null(prev) &&
+          prev$k < singular && singular < kv) {
+        kv <- singular
+        cur <- eval_k(spec, rho, kv)
+      }
       if (!identical(cur$status, "ok")) {
         lim <- cur$status
         if (is.null(prev)) { k_max <- 0; break }
@@ -7236,7 +7356,10 @@ structural_multiples <- function(fit, treatment, benchmark,
       n_roots <- max(n_roots, cur$n)
       if (is.na(k_zero) && !is.null(prev) &&
           direction * prev$ape > 0 && direction * cur$ape <= 0) {
-        k_zero <- stats::uniroot(g, c(prev$k, kv), tol = tol * 1e-3)$root
+        ## (a bracket that spans an infeasible interval of a group warns here;
+        ## the finer search below settles that case)
+        k_zero <- suppressWarnings(
+          stats::uniroot(g, c(prev$k, kv), tol = tol * 1e-3)$root)
       }
       prev <- cur
     }
@@ -7245,7 +7368,49 @@ structural_multiples <- function(fit, treatment, benchmark,
     if (is.na(k_zero) && !is.null(at_max) && !is.null(prev) &&
         identical(at_max$status, "ok") && k_max > prev$k &&
         direction * prev$ape > 0 && direction * at_max$ape <= 0) {
-      k_zero <- stats::uniroot(g, c(prev$k, k_max), tol = tol * 1e-3)$root
+      k_zero <- suppressWarnings(
+        stats::uniroot(g, c(prev$k, k_max), tol = tol * 1e-3)$root)
+    }
+    ## A group can gain or lose solutions between two points of the grid
+    ## above, so it is searched again on a fine grid. What the search finds
+    ## counts only when eval_k() confirms it.
+    if (spec$group && length(spec$members) > 1L && k_max > 0) {
+      scan <- group_scan(spec, rho)
+      top <- min(k_max, k_upper)
+      kk <- 0.05 * 1.001^(0:ceiling(log(max(top / 0.05, 1)) / log(1.001)))
+      kk <- unique(c(kk[kk < top], top))
+      st <- scan(kk)
+      ## bisection between a point where `hit` is FALSE and one where it is TRUE
+      first_hit <- function(ix, hit, tl) {
+        lo <- kk[ix - 1L]; hi <- kk[ix]
+        while (hi - lo > tl * max(1, lo)) {
+          mid <- (lo + hi) / 2
+          if (isTRUE(hit(scan(mid)))) hi <- mid else lo <- mid
+        }
+        c(lo, hi)
+      }
+      gap <- which(st$n == 0L)
+      if (length(gap) > 0L && gap[1L] > 1L &&
+          kk[gap[1L]] < top * (1 - 10 * tol)) {
+        b <- first_hit(gap[1L], function(s) s$n == 0L, tol)
+        at_gap <- eval_k(spec, rho, b[2L])
+        if (!identical(at_gap$status, "ok")) {
+          k_max <- b[1L]; lim <- at_gap$status
+          at_max <- eval_k(spec, rho, k_max)
+          if (is.finite(k_zero) && k_zero > k_max) k_zero <- NA_real_
+        }
+      }
+      inside <- kk <= k_max & st$n > 0L
+      n_roots <- max(n_roots, st$n[inside])
+      neg <- which(inside & st$worst <= 0)
+      if (length(neg) > 0L && neg[1L] > 1L) {
+        kz <- first_hit(neg[1L], function(s) s$worst <= 0, tol * 1e-3)[2L]
+        ## A crossing already found is kept unless this one comes earlier.
+        if ((is.na(k_zero) || kz < k_zero * (1 - 10 * tol)) &&
+            isTRUE(direction * eval_k(spec, rho, kz)$ape <= 1e-9)) {
+          k_zero <- kz
+        }
+      }
     }
     at1 <- eval_k(spec, rho, 1)
     data.frame(
@@ -7262,7 +7427,7 @@ structural_multiples <- function(fit, treatment, benchmark,
       ape_at_k_max = if (is.null(at_max)) NA_real_ else at_max$ape,
       r2_T_at_k_max = if (is.null(at_max)) NA_real_ else at_max$r2_T,
       r2_Y_at_k_max = if (is.null(at_max)) NA_real_ else at_max$r2_Y,
-      n_roots = n_roots,
+      n_roots = as.integer(n_roots),
       own_branch = at1$own,
       stringsAsFactors = FALSE)
   }

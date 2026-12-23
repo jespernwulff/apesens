@@ -64,6 +64,7 @@
     stop("`cluster` must have length n (=", length(T_), "); got length ",
          length(cluster), ".")
   }
+  if (!is.null(cluster) && .is_binary_T(T_)) .check_cluster_ids(cluster)
   list(Y = chk$Y, T_ = T_,
        X_design = mm[, setdiff(colnames(mm), treatment), drop = FALSE],
        binary = .is_binary_T(T_))

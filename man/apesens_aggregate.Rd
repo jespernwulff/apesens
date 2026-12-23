@@ -13,9 +13,10 @@
   confounder: a single covariate name (single-variable benchmark) or a
   character vector (grouped benchmark). For each, the structural-identity
   inversion recovers the implied \eqn{(\pi_j, \gamma_j)}; the procedure
-  then aggregates the joint structural strengths and evaluates the
-  implied APE at the aggregate's coordinate (closed form by default;
-  see \code{engine}).
+  then adds up the squared loadings of the confounders and evaluates the
+  implied APE of one confounder with these totals (closed form by default;
+  see \code{engine}). The result is an approximation, not a bound; see the
+  details.
 
   Continuous treatment only.
 }
@@ -91,10 +92,27 @@ apesens_aggregate(fit, treatment, confounder_list,
 \details{
   The single-confounder assumption behind \code{\link{apesens}} is
   usually violated in applied work. \code{apesens_aggregate()} lets the
-  user state a multi-confounder hypothesis explicitly and obtain the
-  bound that hypothesis implies. Applied to data with a single
-  confounder the bound is conservative, because each listed proxy is
-  treated as a distinct confounder.
+  user state a multi-confounder hypothesis explicitly and gives an
+  approximation to the APE under it. The approximation is not a bound and
+  can miss in both directions, for two reasons:
+  \itemize{
+    \item The bias from several independent confounders depends on the sum
+      of the products of their loadings on the treatment and on the
+      outcome. The function adds the squared loadings on each side, which
+      gives that sum only when all confounders have the same ratio of the
+      two loadings, with the same sign. Otherwise it overstates the bias.
+    \item Each benchmark's loadings are recovered as if its confounder were
+      the only one omitted. This understates the bias, more so with more
+      confounders and at larger \code{k}.
+  }
+  Simulated examples (n = 150,000, \code{k = 1}, each confounder exactly as
+  strong as its benchmark) of the shift from the naive APE that the function
+  reports, relative to the true shift: 1.00 for one confounder; 0.90, 0.85
+  and 0.70 for two, three and five confounders with the same loadings; 2.6
+  for two confounders, one mainly related to the treatment and one mainly to
+  the outcome; 7.5 for two confounders whose biases nearly offset each
+  other. List only variables that stand for different confounders: every
+  entry adds to the totals.
 }
 \examples{
 \donttest{

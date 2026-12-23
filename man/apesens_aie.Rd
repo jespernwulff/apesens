@@ -45,7 +45,7 @@ apesens_aie(fit, interaction_vars, benchmark,
   \item{n_boot}{Number of resamples.}
   \item{alpha}{One minus the level of the simultaneous interval.}
   \item{cluster}{Optional vector with one entry per row of the fit: whole
-    clusters are then resampled.}
+    clusters are then resampled. Missing entries are an error.}
   \item{seed}{Seed for the resampling. The caller's random-number stream
     is left as it was.}
   \item{h}{Step(s) of the numerical cross-difference behind the AIE;

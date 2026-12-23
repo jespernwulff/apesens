@@ -23,7 +23,7 @@ structural_multiples(fit, treatment, benchmark,
   as in \code{\link{apesens}}.}
 \item{cor_XU}{Numeric vector of correlations between the omitted variable
   and the benchmark residual. A scalar is applied to every member of a
-  group.}
+  group. The default has no negative values; see \code{\link{apesens}}.}
 \item{k_upper}{Largest multiple examined.}
 \item{tol}{Relative tolerance of the searches.}
 \item{vcov_fun}{Covariance function for the naive fit (not used for the
@@ -31,31 +31,41 @@ structural_multiples(fit, treatment, benchmark,
 }
 \details{
 The effect is evaluated on the sign product that moves the naive estimate
-toward zero. For a group of two or more variables this is the solution of
-that orientation with the smallest loadings; \code{n_roots} reports whether
-more than one solution of that orientation occurred. For a single benchmark
+toward zero. For a group of two or more variables several solutions of that
+orientation can exist at one multiple (\code{n_roots}). All of them count,
+as in \code{\link{apesens}}: the effect reported for a multiple is the one
+furthest toward zero, and past it, and \code{k_zero} is the smallest
+multiple at which any solution is at zero or past it. For a single benchmark
 the coordinate is the benchmark-oriented one, and \code{own_branch} says
 whether the toward-zero branch is the hypothesis' own sign product.
 
 \code{k_max} is the upper end of the interval of feasible multiples that
-starts at zero. With a negative \code{cor_XU} the inversion is singular at
-\eqn{k = -1/\rho} and can be feasible again beyond that point; such
+starts at zero. Larger multiples can be feasible again: for a single
+benchmark with a negative \code{cor_XU} beyond \eqn{k = -1/\rho}, where the
+inversion is singular, and for a group also with a positive one. Such
 multiples are not reported.
 
-At \code{k_zero} the solution lies at the latent-error correlation at which
-the sensitivity curve crosses zero (see \code{\link{plot_sensitivity_curve}}),
-whatever the benchmark correlation.
+Where the effect passes through zero continuously, the solution at
+\code{k_zero} lies at the latent-error correlation at which the sensitivity
+curve crosses zero (see \code{\link{plot_sensitivity_curve}}), whatever the
+benchmark correlation. For a group \code{k_zero} can instead be the multiple
+at which a further solution appears, already past zero. A group is searched
+in steps of 0.1 percent of the multiple, so a solution that exists only
+within a narrower interval can be missed.
 }
 \value{
 A data frame with one row per benchmark and correlation:
 \item{benchmark, cor_XU}{The cell.}
 \item{ape_at_1}{Implied effect at \eqn{k = 1}.}
-\item{k_zero}{Multiple at which the implied effect is zero; \code{NA} when
-  the effect keeps its sign on the feasible interval.}
+\item{k_zero}{Smallest multiple at which the implied effect is zero or
+  past it; \code{NA} when every solution keeps the sign of the naive
+  estimate on the feasible interval.}
 \item{k_max}{Largest feasible multiple; \code{Inf} when every multiple up to
   \code{k_upper} is feasible.}
 \item{limit}{Which side binds at \code{k_max}: \code{"outcome"} or
-  \code{"treatment"}.}
+  \code{"treatment"}. For a group it can also be the status of the
+  inversion beyond \code{k_max}, for example \code{"T_no_admissible_root"}:
+  no treatment-side loading satisfies the hypothesis.}
 \item{ape_at_k_max, r2_T_at_k_max, r2_Y_at_k_max}{The effect and the
   coordinate at \code{k_max}.}
 \item{n_roots}{Largest number of solutions on the toward-zero branch met in

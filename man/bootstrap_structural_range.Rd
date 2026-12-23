@@ -57,7 +57,7 @@ bootstrap_outer_envelope(boot_agg, sign_filter = NULL,
   \item{n_boot}{Number of bootstrap replicates. Default 200.}
   \item{alpha}{Significance level for the empirical quantile CI.}
   \item{cluster}{Optional length-n vector of cluster IDs. When supplied,
-    cluster bootstrap is used.}
+    cluster bootstrap is used. Missing IDs are an error.}
   \item{boot_seed}{Seed controlling the bootstrap sampling.}
   \item{group_interpretation}{For grouped structural-equivalence:
     \code{"structural"} (default) or \code{"observable"}. Passed

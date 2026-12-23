@@ -62,7 +62,8 @@ apesens_rv(fit, treatment,
     default. For binary T only the worst-case sign product is needed and
     this argument is not used.}
   \item{cluster}{Optional length-\eqn{n} cluster identifier; binary T only,
-    for cluster-robust standard errors in \code{rv_qa}.}
+    for cluster-robust standard errors in \code{rv_qa}. Missing
+    identifiers are an error.}
 }
 \value{
   Object of class \code{apesens_rv_result}: list with components

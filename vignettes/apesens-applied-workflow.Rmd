@@ -24,7 +24,7 @@ This vignette walks through the `apesens` applied workflow for probit-model sens
 - **Three answer modes**: observable, strict structural, generalized structural (with cor_XU prior).
 - **Grouped benchmarks** — sensemakr-style joint partial-$R^2$ anchoring.
 - **Multivariate-rho** priors for groups.
-- **Multi-confounder aggregation** — `apesens_aggregate()` for K independent omitted variables.
+- **Multi-confounder aggregation** — `apesens_aggregate()`, an approximation for K independent omitted variables.
 - **Benchmark-free Robustness Value** — `apesens_rv()`, the analog of `sensemakr::sensemakr()`'s RV.
 - Bootstrap CIs and recommended applied workflows.
 
@@ -98,7 +98,7 @@ res_struct <- apesens(fit, treatment = "T_", benchmark = "X1",
 print(res_struct)
 ```
 
-The envelope spans `cor_XU` ∈ [0, 0.3] and gives a defensible range under the structural-equivalence interpretation.
+The envelope spans `cor_XU` ∈ [0, 0.3]. This grid contains no negative correlation; unless a negative one can be ruled out, cover both signs, for example with `cor_XU = seq(-0.2, 0.2, by = 0.1)`.
 
 ## Grouped benchmarks (bundle of correlated proxies)
 
@@ -166,7 +166,7 @@ print(res_bin)
 
 ## Multi-confounder aggregation: `apesens_aggregate()`
 
-When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a different observable, use `apesens_aggregate()`. The procedure treats each entry as one distinct latent factor and aggregates their joint structural strengths.
+When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a different observable, use `apesens_aggregate()`. The procedure treats each entry as one distinct latent factor, adds up the squared loadings, and evaluates one confounder with these totals. The result is an approximation, not a bound: it tends to understate the joint bias when the confounders have similar loadings, and it overstates it, sometimes by a large factor, when they differ in how strongly, or with which sign, they relate to the treatment and the outcome (see `?apesens_aggregate`).
 
 ```{r}
 res_agg <- apesens_aggregate(

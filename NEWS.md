@@ -1,5 +1,67 @@
 # apesens NEWS
 
+## apesens 1.0.3 (2026-12-22)
+
+Corrects `structural_multiples()` for grouped benchmarks and for very weak
+benchmarks, stops on missing cluster ids, and makes `mode = "observable"`
+faster. Help pages and printed tables say more about what the numbers are.
+The implied APEs, ranges, standard errors and intervals of `apesens()` are
+unchanged, except for calls whose `cluster` has missing values, which now
+stop.
+
+### `structural_multiples()`
+
+* A group of two or more variables can have several solutions at one
+  multiple. `apesens()` takes its range over all of them;
+  `structural_multiples()` followed the one with the smallest loadings only,
+  and so could report too large a multiple for the point where the effect
+  reaches zero, or say that it is never reached. Now every solution counts:
+  `k_zero` is the smallest multiple at which any solution is at zero or past
+  it, and `ape_at_1`, `ape_at_k_max` and the coordinate at `k_max` belong to
+  the solution furthest toward zero. Labor-supply data (`AER::PSID1976`),
+  effect of schooling, experience and its square as the group: at
+  `cor_XU = 0.45` and `0.5` the effect reaches zero at 2.94 and 2.55 times
+  the benchmark (3.31 and 3.30 in 1.0.2), at `0.55` and `0.6` at 2.24 and
+  2.00 (`NA` in 1.0.2). Results in which only one solution occurs, there the
+  eight correlations tried from -0.3 to 0.35, are unchanged.
+* With a very weak single benchmark and a negative correlation, the search
+  could step over the multiples around `-1 / cor_XU` at which the hypothesis
+  has no solution, and report too large a `k_max`. Simulated example at
+  `cor_XU = -0.7`: `Inf` in 1.0.2, 1.41 now.
+
+### Missing cluster ids
+
+* A row whose `cluster` value is missing was left out of every resample
+  without a message, so a bootstrap described the other rows only. For the
+  analytic standard errors of a binary treatment such rows were treated as
+  one cluster. Both now stop with the number of rows concerned: in
+  `apesens()`, `apesens_aie()`, `apesens_rv()`, `binary_fixed_r()`,
+  `plot_sensitivity_curve()` and the lower-level bootstrap functions. Where
+  `cluster` is not used, missing values are not looked at.
+
+### Speed
+
+* `mode = "observable"` with a single benchmark, `benchmark_sensitivity()`
+  and `breakdown_k()` computed the strength of every covariate, each with
+  its own refit, and used one of them; with `bootstrap = TRUE` again in every
+  resample. They now compute what was asked for. In a simulated example with
+  3,000 rows the bootstrap was about twice as fast with 5 control variables
+  and eight to nine times as fast with 40. The results are identical.
+
+### Printed tables and help pages
+
+* The tables of `mode = "observable"`, `mode = "structural_strict"` and a
+  binary treatment say below the table that the standard errors take the
+  benchmark's estimated strength as given. With `bootstrap = TRUE` the first
+  two say that `ape` and `se` are the mean and the standard deviation over
+  the resamples.
+* `?apesens_aggregate` called its result a bound. It is an approximation
+  that can understate or overstate the joint bias of several confounders;
+  the help page says when, with simulated examples. The computation is
+  unchanged.
+* `?apesens` and `?structural_multiples` point out that the default
+  `cor_XU = c(0, 0.1, 0.2, 0.3)` contains no negative correlation.
+
 ## apesens 1.0.2 (2026-12-13)
 
 Two corrections to how results are summarised: the table that `apesens()`

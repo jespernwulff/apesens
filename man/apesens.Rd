@@ -57,7 +57,11 @@ apesens(fit, treatment, benchmark,
     \eqn{sd(residual) / sd(X_j)}, so a prior stated for
     \eqn{Cor(U, X_j)} is divided by that ratio before it is passed.
     The procedure reports the implied APE for each value in the grid.
-    Default \code{c(0, 0.1, 0.2, 0.3)}. Each entry is one scalar prior; for
+    Default \code{c(0, 0.1, 0.2, 0.3)}. The default has no negative values.
+    With a negative correlation the implied APE can lie further toward zero,
+    so unless a negative correlation can be ruled out, cover both signs, for
+    example with \code{seq(-0.2, 0.2, by = 0.1)}. Each entry is one scalar
+    prior; for
     a grouped benchmark it applies to every member, whose residual is taken
     on the control variables outside the group. A prior that differs by
     member is a \emph{list} of named vectors, one per prior, e.g.
@@ -108,7 +112,8 @@ apesens(fit, treatment, benchmark,
     \code{bootstrap = TRUE}, clusters are resampled with replacement. For a
     binary treatment it also gives cluster-robust standard errors of the
     sensitivity cells without a bootstrap. For a continuous treatment
-    without a bootstrap it is not used (a warning says so).}
+    without a bootstrap it is not used (a warning says so). Missing IDs
+    are an error where it is used.}
   \item{construction_seed}{Integer seed for the orthogonal-basis construction
     (continuous T); not used for binary T.}
   \item{cap_r2}{Cap on the partial-R-squared targets (default 0.95). It
@@ -161,7 +166,10 @@ apesens(fit, treatment, benchmark,
   (\code{ape_lo}, \code{ape_hi}) and counts of resamples, and
   \code{details} is the per-cell bootstrap table, with the per-resample
   values in \code{attr(details, "per_boot")}; see the section on
-  bootstrap tables.
+  bootstrap tables. In \code{mode = "observable"} (continuous treatment)
+  and \code{mode = "structural_strict"} the columns \code{ape} and
+  \code{se} are then the mean and the standard deviation over the
+  resamples, not the estimate and its analytic standard error.
 
   Has a custom \code{print} method that displays the envelope as a
   human-readable table, and a \code{plot} method,

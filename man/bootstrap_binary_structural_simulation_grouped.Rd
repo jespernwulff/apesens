@@ -56,7 +56,7 @@ bootstrap_binary_structural_simulation_grouped(fit, treatment, group_name,
   \item{alpha}{Significance level for the empirical quantile CI.}
   \item{cluster}{Optional length-\eqn{n} vector of cluster IDs. When
     supplied, clusters are resampled with replacement (cluster
-    bootstrap) rather than rows.}
+    bootstrap) rather than rows. Missing IDs are an error.}
   \item{boot_seed}{Integer seed used to pre-generate the bootstrap
     indices, so results are deterministic regardless of worker order.}
   \item{n_cores}{Integer. If \code{> 1}, runs the replicates on a PSOCK
