@@ -22,7 +22,7 @@ at which the implied effect reaches zero and the largest feasible multiple."><me
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -105,8 +105,13 @@ at which the implied effect reaches zero and the largest feasible multiple.</p>
 
 <dt>cor_XU</dt>
 <dd><p>Numeric vector of correlations between the omitted variable
-  and the benchmark residual. A scalar is applied to every member of a
-  group.</p></dd>
+  and the benchmark residual. For a group of two or more variables the size
+  is the largest multiple correlation with the group; a negative value gives
+  the multiples for the strongest confounding, a positive one for the
+  weakest (section “Correlation with a group” of
+  <code><a href="apesens.html">apesens</a></code>). A list of named vectors gives one correlation per
+  member instead. The default has no negative values; see
+  <code><a href="apesens.html">apesens</a></code>.</p></dd>
 
 <dt>k_upper</dt>
 <dd><p>Largest multiple examined.</p></dd>
@@ -122,18 +127,31 @@ at which the implied effect reaches zero and the largest feasible multiple.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The effect is evaluated on the sign product that moves the naive estimate
-toward zero. For a group of two or more variables this is the solution of
-that orientation with the smallest loadings; <code>n_roots</code> reports whether
-more than one solution of that orientation occurred. For a single benchmark
+toward zero. For a group of two or more variables several solutions of that
+orientation can exist at one multiple (<code>n_roots</code>). All of them count,
+as in <code><a href="apesens.html">apesens</a></code>: the effect reported for a multiple is the one
+furthest toward zero, and past it, and <code>k_zero</code> is the smallest
+multiple at which any solution is at zero or past it. For a single benchmark
 the coordinate is the benchmark-oriented one, and <code>own_branch</code> says
 whether the toward-zero branch is the hypothesis' own sign product.</p>
 <p><code>k_max</code> is the upper end of the interval of feasible multiples that
-starts at zero. With a negative <code>cor_XU</code> the inversion is singular at
-\(k = -1/\rho\) and can be feasible again beyond that point; such
+starts at zero. Larger multiples can be feasible again: for a single
+benchmark with a negative <code>cor_XU</code> beyond \(k = -1/\rho\), where the
+inversion is singular, and for a group also with a positive one. Such
 multiples are not reported.</p>
-<p>At <code>k_zero</code> the solution lies at the latent-error correlation at which
-the sensitivity curve crosses zero (see <code><a href="plot_sensitivity_curve.html">plot_sensitivity_curve</a></code>),
-whatever the benchmark correlation.</p>
+<p>Where the effect passes through zero continuously, the solution at
+<code>k_zero</code> lies at the latent-error correlation at which the sensitivity
+curve crosses zero (see <code><a href="plot_sensitivity_curve.html">plot_sensitivity_curve</a></code>), whatever the
+benchmark correlation. For a group <code>k_zero</code> can instead be the multiple
+at which a further solution appears, already past zero. A group is searched
+in steps of 0.1 percent of the multiple, so a solution that exists only
+within a narrower interval can be missed.</p>
+<p>For a group and a scalar <code>cor_XU</code> other than zero, <code>k_max</code> is, for
+a negative value, the multiple up to which every correlation with the group
+of at most that size has a solution, and for a positive value the multiple up
+to which some correlation has one. <code>k_zero</code> is the multiple at which the
+strongest, or the weakest, confounding brings the effect to zero. The search
+uses steps of 4 percent of the multiple.</p>
     </div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -141,14 +159,17 @@ whatever the benchmark correlation.</p>
 
 <p>A data frame with one row per benchmark and correlation:</p>
 <dl><dt>benchmark, cor_XU</dt>
-<dd><p>The cell.</p></dd>
+<dd><p>The cell. <code>cor_XU</code> is <code>NA</code> for a prior
+  with one correlation per member, which a further column <code>rho_label</code>
+  then describes.</p></dd>
 
 <dt>ape_at_1</dt>
 <dd><p>Implied effect at \(k = 1\).</p></dd>
 
 <dt>k_zero</dt>
-<dd><p>Multiple at which the implied effect is zero; <code>NA</code> when
-  the effect keeps its sign on the feasible interval.</p></dd>
+<dd><p>Smallest multiple at which the implied effect is zero or
+  past it; <code>NA</code> when every solution keeps the sign of the naive
+  estimate on the feasible interval.</p></dd>
 
 <dt>k_max</dt>
 <dd><p>Largest feasible multiple; <code>Inf</code> when every multiple up to
@@ -164,7 +185,8 @@ whatever the benchmark correlation.</p>
 
 <dt>n_roots</dt>
 <dd><p>Largest number of solutions on the toward-zero branch met in
-  the search.</p></dd>
+  the search (1 for a group and a scalar <code>cor_XU</code> other than zero, where
+  the row describes one end over all solutions).</p></dd>
 
 <dt>own_branch</dt>
 <dd><p>For a single benchmark, whether the toward-zero branch is

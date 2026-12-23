@@ -147,7 +147,7 @@ multiple `k` does not mean the same thing in each.
 | | The omitted variable ... | `k` multiplies | You also supply |
 |---|---|---|---|
 | `mode = "observable"` | *explains* as much as the benchmark | the two shares | nothing |
-| `mode = "structural_range"` (default) | *matters* as much: it has the benchmark's coefficients in the model that contains both | the coefficients | `cor_XU`, values for its correlation with the part of the benchmark that the other control variables do not explain |
+| `mode = "structural_range"` (default) | *matters* as much: it has the benchmark's coefficients in the model that contains both | the coefficients | `cor_XU`, values for its correlation with the part of the benchmark that the other control variables do not explain (for a group of variables, its multiple correlation with them) |
 | `mode = "structural_strict"` | as above, is uncorrelated with that part of the benchmark and pushes the way the benchmark does (one benchmark variable only) | the coefficients | nothing |
 | Binary treatment | *explains* as much as the benchmark, on latent scales | the two shares | nothing |
 
@@ -197,7 +197,7 @@ This puts a ceiling on `k`.
 - Under observable strength the ceiling is plain arithmetic. A benchmark
   that explains 40% of the treatment cannot be tripled.
 - Under structural calibration it comes sooner, because of the squaring.
-  In the labor-supply example nothing beyond about 1.4 to 2.6 times the
+  In the labor-supply example nothing beyond about 1.3 to 2.8 times the
   experience benchmark is possible, depending on the assumed correlation.
 
 When a multiple is impossible, `apesens()` does not return a number for it:

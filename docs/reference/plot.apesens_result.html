@@ -18,7 +18,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,9 +124,12 @@
       that move the estimate toward zero (the range in <code>x$envelope</code>).
       It is computed per benchmark from <code>x$details</code>, so a call with
       several groups gets one set of rows per group.</p></li>
-<li><p><code>mode = "observable"</code> and <code>"structural_strict"</code>
-      (continuous treatment): the single implied APE, at the sign that moves
-      the estimate toward zero.</p></li>
+<li><p><code>mode = "observable"</code> (continuous treatment): the single
+      implied APE, at the sign that moves the estimate toward zero.</p></li>
+<li><p><code>mode = "structural_strict"</code>: the single implied APE on the
+      benchmark's own sign branch, which can move the estimate away from
+      zero. Every multiple with a value is drawn, and its interval uses
+      every resample with a value.</p></li>
 <li><p>Binary treatment: the range over the two sign products. A multiple
       whose implied partial \(R^2\) reaches one is labelled inadmissible.</p></li>
 </ul><p><strong>The thin lines</strong> are drawn only when <code>boot</code> is supplied,

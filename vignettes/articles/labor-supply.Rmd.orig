@@ -146,9 +146,15 @@ that correlation, and nobody knows it.
 The package asks for a set of values to consider, `cor_XU`, and returns the
 *range* of implied effects across them. `cor_XU` is the correlation between
 the omitted variable and the part of the benchmark that the other control
-variables do not explain. For a grouped benchmark such as experience and its
-square it applies to every member, whose residual is taken on the control
-variables outside the group.
+variables do not explain.
+
+Experience enters as two terms, so the benchmark is a group. For a group,
+`cor_XU` is the *multiple correlation*: the correlation between the omitted
+variable and the best combination of the two terms. A value of −0.2 or 0.2
+means that this correlation is at most 0.2, and every way of dividing it
+between the two terms is considered. The negative value reports the strongest
+confounding among them, the positive value the weakest. The answer is the
+same whether or not experience is centred before it is squared.
 
 ```{r structural}
 rho <- c(-0.2, -0.1, 0, 0.1, 0.2)
@@ -159,8 +165,17 @@ str
 
 ```{r structural-numbers, include = FALSE}
 s <- str$envelope
-must(same_at(s$ape_lo, 0.018) && same_at(s$ape_hi, 0.029), "structural range [0.018, 0.029]")
-must(s$cells_ok == 5, "all five correlations feasible at k = 1")
+must(same_at(s$ape_lo, 0.017) && same_at(s$ape_hi, 0.030), "structural range [0.017, 0.030]")
+must(s$cells_ok == 5, "all five values of cor_XU feasible at k = 1")
+mroz_c <- mroz
+mroz_c$exper_c <- mroz_c$exper - mean(mroz_c$exper)
+mroz_c$exper_c2 <- mroz_c$exper_c^2
+fit_c <- glm(inlf ~ educ + nwifeinc + exper_c + exper_c2 + age + kidslt6 + kidsge6,
+             family = binomial("probit"), data = mroz_c)
+s_c <- apesens(fit_c, treatment = "educ", benchmark = list(experience = c("exper_c", "exper_c2")),
+               cor_XU = rho, k = 1, progress = FALSE)$envelope
+must(abs(s_c$ape_lo - s$ape_lo) < 1e-6 && abs(s_c$ape_hi - s$ape_hi) < 1e-6,
+     "same range with experience centred first")
 ```
 
 With `cor_XU` from −0.2 to
@@ -206,22 +221,22 @@ rbind(sim95, sim90)[, c("benchmark", "k", "range_lo", "range_hi",
 
 ```{r boot-str-numbers, include = FALSE}
 must(abs(sim95$int_lo) < 0.005, "lower 95% limit within 0.005 of zero")
-must(sim95$int_hi > 0.043 && sim95$int_hi < 0.053, "upper 95% limit near 0.048")
-must(sim90$int_lo > 0, "lower 90% limit above zero")
+must(sim95$int_hi > 0.044 && sim95$int_hi < 0.054, "upper 95% limit near 0.049")
+must(abs(sim90$int_lo) < 0.004, "lower 90% limit within 0.004 of zero")
 must(sim95$n_incomplete == 0 && sim90$n_incomplete == 0, "no resample lacks a candidate")
 ```
 
 The 95% interval for the range is `r int(sim95$int_lo, sim95$int_hi, 4)` and
 the 90% interval is `r int(sim90$int_lo, sim90$int_hi, 4)`, with 2,000
 resamples.
-The paper, with 10,000 resamples, reports [−0.001, 0.048] and
-[0.003, 0.045]. The lower 95% limit sits at about zero, and on which side of
-zero it falls depends on the resamples drawn. The fair summary is that under
+The paper, with 10,000 resamples, reports [−0.002, 0.049] and
+[0.001, 0.046]. Both lower limits sit close to zero: in the paper the 95%
+limit is just below it and the 90% limit just above. The fair summary is that under
 an omitted variable that matters as much as experience, the data place the
 effect between about zero and 5 percentage points.
 
-`n_incomplete` counts resamples in which one of the five correlations had no
-solution. Here there are none. When there are, the interval is no longer the
+`n_incomplete` counts resamples in which one of the five values of `cor_XU`
+had no solution. Here there are none. When there are, the interval is no longer the
 one described above, and the function says so.
 
 ## 5. Could it be twice as strong as experience?
@@ -237,13 +252,15 @@ more$envelope
 ```
 
 ```{r multiples-range-numbers, include = FALSE}
-must(identical(as.integer(more$envelope$cells_ok), c(5L, 4L, 2L)), "5, 4 and 2 feasible correlations at k = 1, 1.5, 2")
+must(identical(as.integer(more$envelope$cells_ok), c(5L, 4L, 2L)), "5, 4 and 2 feasible values of cor_XU at k = 1, 1.5, 2")
 ```
 
-The columns `cells_ok` and `cells` say how many of the five correlations
-have a solution. At 1.5 times the benchmark one of them drops out; at twice
-the benchmark only two are left. `structural_multiples()` shows where the
-limits are.
+The columns `cells_ok` and `cells` say how many of the five values of
+`cor_XU` have a solution. At 1.5 times the benchmark one of them drops out;
+at twice the benchmark only two are left, the two positive ones. A negative
+value asks for the strongest confounding, and there is no strongest once some
+of the correlations have no solution. `structural_multiples()` shows where
+the limits are.
 
 ```{r multiples}
 sm <- structural_multiples(fit, treatment = "educ", benchmark = bm, cor_XU = rho)
@@ -251,8 +268,10 @@ sm[, c("cor_XU", "k_zero", "k_max", "limit")]
 ```
 
 ```{r multiples-numbers, include = FALSE}
-must(same_at(min(sm$k_zero), 1.3, 1) && same_at(max(sm$k_zero), 2.2, 1), "zero at 1.3 to 2.2 times the benchmark")
-must(same_at(min(sm$k_max), 1.4, 1) && same_at(max(sm$k_max), 2.6, 1), "largest feasible multiple 1.4 to 2.6")
+must(same_at(min(sm$k_zero), 1.2, 1) && same_at(max(sm$k_zero), 2.4, 1), "zero at 1.2 to 2.4 times the benchmark")
+must(same_at(min(sm$k_max), 1.3, 1) && same_at(max(sm$k_max), 2.8, 1), "largest feasible multiple 1.3 to 2.8")
+dk <- subset(more$details, k == 2 & s_T == 1 & s_Y == 1)
+must(setequal(dk$cor_XU[is.finite(dk$ape)], c(0.1, 0.2)), "only the two positive values of cor_XU at k = 2")
 must(all(sm$limit == "outcome"), "the outcome side is what limits the multiple")
 k0 <- sm[sm$cor_XU == 0, ]
 must(same_at(k0$k_zero, 1.6, 1) && same_at(k0$k_max, 1.8, 1), "1.6 and 1.8 at a correlation of zero")
@@ -274,9 +293,9 @@ first; here it is the outcome side.
 
 <div class="plain">
 
-An omitted variable would need coefficients about one and a half to two
-times those of experience to bring the effect of schooling to zero, and not
-much beyond that is possible at all. The paper's table therefore reports
+An omitted variable would need coefficients between about one and a quarter
+and two and a half times those of experience to bring the effect of schooling
+to zero, and not much beyond that is possible at all. The paper's table therefore reports
 these two multiples for schooling in place of a range at `k = 2`.
 
 </div>
@@ -360,7 +379,7 @@ The paper's advice on reporting, applied to this example:
    schooling (SE `r num(rv$naive_se)`).
 2. **The benchmark, the multiple and the direction.** Experience and its
    square; `k = 1`; the direction that lowers the estimate; `cor_XU`
-   from −0.2 to 0.2.
+   from −0.2 to 0.2, a multiple correlation of at most 0.2.
 3. **The range of implied effects**, `r int(s$ape_lo, s$ape_hi)`, which shows
    how far the estimate moves across the assumptions.
 4. **A sampling interval for that range**,

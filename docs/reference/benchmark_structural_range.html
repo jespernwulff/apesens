@@ -46,7 +46,7 @@ For binary T, use apesens, which evaluates binary
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -169,7 +169,11 @@ For binary T, use apesens, which evaluates binary
 <dd><p>Numeric vector. User-supplied prior range for the
     correlation between \(U\) and the residual of \(X_j\) from its
     regression on the other control variables (see <code>cor_XU</code> in
-    <code><a href="apesens.html">apesens</a></code>).</p></dd>
+    <code><a href="apesens.html">apesens</a></code>). For a group of two or more variables the size
+    of a value is the largest multiple correlation of \(U\) with the
+    group and its sign selects the strongest (negative) or the weakest
+    (positive) confounding. A list of named vectors gives one correlation
+    per member.</p></dd>
 
   <dt>k</dt>
 <dd><p>Strength multipliers, applied to both legs. The benchmark's
@@ -231,7 +235,10 @@ For binary T, use apesens, which evaluates binary
 <p></p>
 <p><code>k &gt; 1</code>); <code>own_branch</code> says whether the sign branch is the
   hypothesis itself; <code>se_coef</code> and <code>se_full</code> are the
-  coefficient-only and the full standard error (see <code><a href="apesens.html">apesens</a></code>).</p>
+  coefficient-only and the full standard error (see <code><a href="apesens.html">apesens</a></code>).
+  For groups with a scalar prior other than zero the attribute</p>
+<p></p>
+<p><code>member_cor</code> lists the member correlations behind each cell.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

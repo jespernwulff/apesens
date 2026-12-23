@@ -134,6 +134,9 @@ res
 #>  credit history 1 0.033152 0.1038 0.07068 0.033152 2.0076 0.08261 0.1136     ok
 #>  credit history 2 0.003136 0.1509 0.14781 0.003136 0.2204 0.16523 0.2272     ok
 #> 
+#>   t_wc takes the benchmark's estimated strength as given;
+#>   bootstrap = TRUE estimates it again in every resample.
+#> 
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 

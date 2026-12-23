@@ -24,7 +24,7 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,10 +139,15 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     \(sd(residual) / sd(X_j)\), so a prior stated for
     \(Cor(U, X_j)\) is divided by that ratio before it is passed.
     The procedure reports the implied APE for each value in the grid.
-    Default <code>c(0, 0.1, 0.2, 0.3)</code>. Each entry is one scalar prior; for
-    a grouped benchmark it applies to every member, whose residual is taken
-    on the control variables outside the group. A prior that differs by
-    member is a <em>list</em> of named vectors, one per prior, e.g.
+    Default <code>c(0, 0.1, 0.2, 0.3)</code>. The default has no negative values.
+    With a negative correlation the implied APE can lie further toward zero,
+    so unless a negative correlation can be ruled out, cover both signs, for
+    example with <code>seq(-0.2, 0.2, by = 0.1)</code>. Each entry is one scalar
+    prior. For a group of two or more variables its size is the largest
+    multiple correlation of \(U\) with the group and its sign says which
+    end of the implied range is reported; see the section on the
+    correlation with a group. One correlation per member is a <em>list</em> of
+    named vectors, one per prior, e.g.
     <code>list(c(X1 = 0.3, X2 = 0.1))</code>; the names of a plain numeric vector
     are not used (a warning says so when they are names of group members).
     Not used for binary treatments (a message says so when it is supplied).</p></dd>
@@ -177,7 +182,8 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
 <dd><p>Logical. If TRUE, wraps the procedure in a case (or
     cluster) bootstrap and returns sample-distribution-aware CIs
     (<code>ape_lo</code>/<code>ape_hi</code>) plus a per-replicate <code>per_boot</code>
-    table. Supported for all three modes.</p></dd>
+    table. Supported for all three modes. A multiple that has no value
+    in the full sample gets no interval (section on bootstrap tables).</p></dd>
 
   <dt>n_boot</dt>
 <dd><p>Number of bootstrap replicates. Resamples that give no
@@ -205,7 +211,8 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     <code>bootstrap = TRUE</code>, clusters are resampled with replacement. For a
     binary treatment it also gives cluster-robust standard errors of the
     sensitivity cells without a bootstrap. For a continuous treatment
-    without a bootstrap it is not used (a warning says so).</p></dd>
+    without a bootstrap it is not used (a warning says so). Missing IDs
+    are an error where it is used.</p></dd>
 
   <dt>construction_seed</dt>
 <dd><p>Integer seed for the orthogonal-basis construction
@@ -282,6 +289,18 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
   prior grid.</p>
 
 
+<p>With <code>bootstrap = TRUE</code> the envelope holds percentile limits
+  (<code>ape_lo</code>, <code>ape_hi</code>) and counts of resamples, and</p>
+<p></p>
+<p><code>details</code> is the per-cell bootstrap table, with the per-resample
+  values in <code>attr(details, "per_boot")</code>; see the section on
+  bootstrap tables. In <code>mode = "observable"</code> (continuous treatment)
+  and <code>mode = "structural_strict"</code> the columns <code>ape</code> and</p>
+<p></p>
+<p><code>se</code> are then the mean and the standard deviation over the
+  resamples, not the estimate and its analytic standard error.</p>
+
+
 <p>Has a custom <code>print</code> method that displays the envelope as a
   human-readable table, and a <code>plot</code> method,</p>
 <p></p>
@@ -296,6 +315,37 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
   treatments; a binary-treatment table has <code>se</code> only).</p>
     </div>
     <div class="section level2">
+    <h2 id="bootstrap-tables">Bootstrap tables<a class="anchor" aria-label="anchor" href="#bootstrap-tables"></a></h2>
+    <p>With <code>bootstrap = TRUE</code> a row of the envelope has an interval
+  exactly where the same call without bootstrap has a value. A multiple
+  that the full sample cannot evaluate (an infeasible structural multiple,
+  or one at which <code>k</code> times a partial \(R^2\) reaches one) is
+  <code>NA</code>, also when some resamples can evaluate it: those resamples
+  are a selected subset, and an interval from them describes no quantity
+  of the sample at hand. A note under the printed table names such rows.</p>
+<p>Columns of the envelope with <code>bootstrap = TRUE</code>, beside the
+  limits:</p><ul><li><p><code>n_boot</code>: the number of resamples asked for.</p></li>
+<li><p><code>n_boot_ok</code> (<code>mode = "observable"</code> with a continuous
+      treatment, <code>mode = "structural_strict"</code>; a row is one cell):
+      the number of resamples with a value.</p></li>
+<li><p><code>n_boot_min</code> (<code>mode = "structural_range"</code>, binary
+      treatment; a row is a range over cells): the smallest number of
+      resamples with a value over the row's cells.</p></li>
+<li><p>From the full sample: <code>cells_ok</code> and <code>cells</code>
+      (<code>mode = "structural_range"</code>), <code>status</code>
+      (<code>mode = "structural_strict"</code>, binary treatment),
+      <code>capped</code> (<code>mode = "observable"</code>).</p></li>
+</ul><p>When the count is below <code>n_boot</code>, the limits use the resamples
+  that have a value.</p>
+<p>In <code>mode = "structural_range"</code> the limits of a row are the
+  smallest lower and the largest upper percentile limit over the cells
+  (prior, sign branch, solution) that have a value in the full sample;
+  <code>cells_ok &lt; cells</code> says that only part of the priors has a value
+  on the branch toward zero in the full sample.
+  For an interval for the toward-zero range as a whole use
+  <code><a href="simultaneous_interval.html">apesens_simultaneous</a></code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="structural-multiples">Structural multiples<a class="anchor" aria-label="anchor" href="#structural-multiples"></a></h2>
     <p>"An omitted variable \(k\) times as strong as the benchmark" compares
   coefficients in the same full model. The structural modes therefore
@@ -305,7 +355,8 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
   outcome-side or treatment-side partial \(R^2\) would reach one. Such
   cells have <code>NA</code> values and a <code>status</code>
   (<code>"ceiling_exceeded"</code>, <code>"t_residual_infeasible"</code>,
-  <code>"k_rho_singular"</code>, <code>"T_no_admissible_root"</code>); the envelope of a
+  <code>"k_rho_singular"</code>, <code>"T_no_admissible_root"</code>, and
+  <code>"partly_infeasible"</code> for a group); the envelope of a
   multiple without an evaluable cell on the toward-zero branch is <code>NA</code>.
   When a multiple is feasible for some <code>cor_XU</code> priors only, its range
   is taken over those priors (<code>cells_ok</code> of <code>cells</code> in the
@@ -321,7 +372,46 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
   of two or more variables strength is the standard deviation of the group's
   index contribution, each sign product is solved separately, and at
   \(k &gt; 1\) a sign product can have several solutions, all of which enter
-  the range (<code>root</code>).</p>
+  the range (<code>root</code>, at <code>cor_XU = 0</code> and for a list of member
+  correlations; the ends reported for other scalar priors are taken over
+  all solutions).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="correlation-with-a-group">Correlation with a group<a class="anchor" aria-label="anchor" href="#correlation-with-a-group"></a></h2>
+    <p>For a group of two or more variables the calculation needs the
+  correlation of \(U\) with every member (each member taken as its
+  residual on the control variables outside the group). One number given to
+  every member would describe a different \(U\) for every coding of the
+  group: a variable that has correlation 0.2 with experience and 0.2 with
+  its square does not have correlation 0.2 with centred experience and its
+  square, or with each of two orthogonal polynomials, although all of these
+  give the same probit.</p>
+<p><code>abs(cor_XU)</code> is therefore the largest <em>multiple correlation</em>
+  of \(U\) with the group, that is, its correlation with the best linear
+  combination of the members. It does not depend on how the group is coded.
+  All combinations of member correlations up to that size are considered,
+  and the cell reports one end of what they imply:</p><ul><li><p><code>cor_XU &lt; 0</code>: the strongest confounding, the solution that
+      moves the estimate furthest on the sign branch in question;</p></li>
+<li><p><code>cor_XU &gt; 0</code>: the weakest;</p></li>
+<li><p><code>cor_XU = 0</code>: \(U\) uncorrelated with the group.</p></li>
+</ul><p>With <code>cor_XU = seq(-0.2, 0.2, by = 0.1)</code> the range therefore covers
+  every \(U\) whose multiple correlation with the group is at most 0.2.
+  This is the rule of a single benchmark, for which the correlations up to
+  0.2 are the interval from -0.2 (strongest confounding) to 0.2 (weakest).
+  With the default, which has no negative value, a group's range runs from
+  \(U\) uncorrelated with the group to the weakest confounding.</p>
+<p>At a multiple \(k &gt; 1\) some of the correlations can have no solution.
+  The strongest confounding is then not defined and the cell is <code>NA</code>
+  with status <code>"partly_infeasible"</code>; the weakest is taken over the
+  correlations that have one. The member correlations behind each cell are
+  in <code>attr(result$details, "member_cor")</code> (not kept by a bootstrap);
+  passing them as a list, as described under <code>cor_XU</code>, gives the same
+  cell. In a bootstrap both ends are found again in every resample.</p>
+<p>Also at \(k &gt; 1\), the weakest confounding can lie at a multiple
+  correlation below <code>abs(cor_XU)</code> (two positive values then give the
+  same number) or, when few correlations have a solution, at the edge of
+  those that do. The coverage of the simultaneous interval of a group was
+  checked by simulation at \(k = 1\) only.</p>
     </div>
     <div class="section level2">
     <h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a></h2>

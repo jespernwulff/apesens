@@ -156,6 +156,9 @@ res
 #>  experience  2  2 0.014462 0.007479 1.9337  0.06577   0.4345  FALSE
 #>  experience  3  3 0.001333 0.007650 0.1742  0.09865   0.6517  FALSE
 #> 
+#>   se and t take the benchmark's estimated strength as given;
+#>   bootstrap = TRUE estimates it again in every resample.
+#> 
 #>   See ?apesens for the three modes and bootstrap option.
 ```
 

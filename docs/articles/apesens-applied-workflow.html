@@ -36,7 +36,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,8 +119,8 @@ partial-<span class="math inline">\(R^2\)</span> anchoring.</li>
 <strong>Multivariate-rho</strong> priors for groups.</li>
 <li>
 <strong>Multi-confounder aggregation</strong> —
-<code><a href="../reference/apesens_aggregate.html">apesens_aggregate()</a></code> for K independent omitted
-variables.</li>
+<code><a href="../reference/apesens_aggregate.html">apesens_aggregate()</a></code>, an approximation for K independent
+omitted variables.</li>
 <li>
 <strong>Benchmark-free Robustness Value</strong> —
 <code><a href="../reference/apesens_rv.html">apesens_rv()</a></code>, the analog of
@@ -211,6 +211,9 @@ the APE be?”</p>
 <span><span class="co">#&gt;         X1  2  2  0.03464 0.005925  5.846   0.3821   0.3158  FALSE</span></span>
 <span><span class="co">#&gt;         X1  3  3 -0.04889 0.007077 -6.907   0.5731   0.4736  FALSE</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   se and t take the benchmark's estimated strength as given;</span></span>
+<span><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p>The envelope shows the implied APE at <span class="math inline">\(k =
 1, 2, 3\)</span> multiples of <code>X1</code>’s observable strength.</p>
@@ -255,8 +258,10 @@ truth.</p>
 <span><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
-<p>The envelope spans <code>cor_XU</code> ∈ [0, 0.3] and gives a
-defensible range under the structural-equivalence interpretation.</p>
+<p>The envelope spans <code>cor_XU</code> ∈ [0, 0.3]. This grid contains
+no negative correlation; unless a negative one can be ruled out, cover
+both signs, for example with
+<code>cor_XU = seq(-0.2, 0.2, by = 0.1)</code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -291,6 +296,9 @@ SES), use a grouped benchmark.</p>
 <span><span class="co">#&gt;        SES  2  2 0.1184 0.005191 22.80  0.02854   0.2488  FALSE</span></span>
 <span><span class="co">#&gt;        SES  3  3 0.1081 0.005251 20.58  0.04281   0.3732  FALSE</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   se and t take the benchmark's estimated strength as given;</span></span>
+<span><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p>The bundle’s <em>joint</em> partial <span class="math inline">\(R^2\)</span> typically exceeds any single
 member’s, so a SES-bundle confounder is treated as stronger than X3 or
@@ -319,13 +327,14 @@ applied to the group’s contribution to the index):</p>
 <span><span class="co">#&gt;   engine    : closed_form</span></span>
 <span><span class="co">#&gt;   naive APE : 0.1384  (SE 0.0051, t 27.15)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Implied APE under Cor(U, residual of group {SES}) in [0, 0.2]:</span></span>
+<span><span class="co">#&gt;   Implied APE for cor_XU in [0, 0.2]; |cor_XU| = the largest multiple</span></span>
+<span><span class="co">#&gt;   correlation of U with group {SES} (&lt; 0 strongest, &gt; 0 weakest confounding):</span></span>
 <span><span class="co">#&gt;   (worst-case-toward-zero across sign branches, range across cor_XU)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  benchmark k  ape_lo ape_hi    width cells_ok cells</span></span>
-<span><span class="co">#&gt;        SES 1 0.12760 0.1316 0.004007        3     3</span></span>
-<span><span class="co">#&gt;        SES 2 0.09334 0.1183 0.024939        3     3</span></span>
-<span><span class="co">#&gt;        SES 3 0.08082 0.1030 0.022227        2     3</span></span>
+<span><span class="co">#&gt;  benchmark k  ape_lo  ape_hi    width cells_ok cells</span></span>
+<span><span class="co">#&gt;        SES 1 0.12760 0.13114 0.003541        3     3</span></span>
+<span><span class="co">#&gt;        SES 2 0.09334 0.11632 0.022978        3     3</span></span>
+<span><span class="co">#&gt;        SES 3 0.07675 0.09911 0.022359        2     3</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Note: some cells were not evaluable (status: ceiling_exceeded) and are left</span></span>
 <span><span class="co">#&gt;   out of the range above; an NA bound means that no cell was evaluable.</span></span>
@@ -335,15 +344,26 @@ applied to the group’s contribution to the index):</p>
 <span><span class="co">#&gt;   structural_multiples() gives the largest feasible multiple per prior.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
+<p>For a group, <code>cor_XU</code> is the largest <em>multiple
+correlation</em> of <span class="math inline">\(U\)</span> with the
+group: the correlation of <span class="math inline">\(U\)</span> with
+the best linear combination of the members. All combinations of member
+correlations up to that size are considered. A negative value reports
+the strongest confounding among them and a positive value the weakest,
+so <code>cor_XU = seq(-0.2, 0.2, by = 0.1)</code> covers every <span class="math inline">\(U\)</span> whose multiple correlation with the
+group is at most 0.2. The result does not depend on how the group is
+coded (a variable and its square, centred or not; the dummies of a
+factor with any base level).</p>
 </div>
 <div class="section level3">
 <h3 id="grouped-structural-with-per-x-correlation-prior-multirho">Grouped structural with PER-X correlation prior (multirho)<a class="anchor" aria-label="anchor" href="#grouped-structural-with-per-x-correlation-prior-multirho"></a>
 </h3>
-<p>If you suspect <span class="math inline">\(U\)</span> has DIFFERENT
-correlations with each bundle member (e.g., “<span class="math inline">\(U\)</span> is strongly correlated with income but
-weakly with education”), supply a <em>list</em> of named numeric
-vectors, one vector per prior (a plain named vector would be read as
-several scalar priors):</p>
+<p>These correlations belong to the coding in the model. If you suspect
+<span class="math inline">\(U\)</span> has DIFFERENT correlations with
+each bundle member (e.g., “<span class="math inline">\(U\)</span> is
+strongly correlated with income but weakly with education”), supply a
+<em>list</em> of named numeric vectors, one vector per prior (a plain
+named vector would be read as several scalar priors):</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_grp_multirho</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apesens.html">apesens</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"T_"</span>,</span>
 <span>                             benchmark <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>SES <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X3"</span>, <span class="st">"X4"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -423,6 +443,9 @@ inadmissible.</p>
 <span><span class="co">#&gt;         X1 1  0.08892 0.3455 0.2565  0.08892  5.963 0.2434 0.1732     ok</span></span>
 <span><span class="co">#&gt;         X1 2 -0.06066 0.4849 0.5455 -0.06066 -4.636 0.4868 0.3465     ok</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   t_wc takes the benchmark's estimated strength as given;</span></span>
+<span><span class="co">#&gt;   bootstrap = TRUE estimates it again in every resample.</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   See ?apesens for the three modes and bootstrap option.</span></span></code></pre></div>
 <p><code>ape_wc</code> is the worst case toward zero, the branch whose
 sign product equals the sign of the naive APE. For binary treatments the
@@ -436,8 +459,13 @@ across the two cases.</p>
 </h2>
 <p>When you suspect MULTIPLE INDEPENDENT confounders, each proxied by a
 different observable, use <code><a href="../reference/apesens_aggregate.html">apesens_aggregate()</a></code>. The
-procedure treats each entry as one distinct latent factor and aggregates
-their joint structural strengths.</p>
+procedure treats each entry as one distinct latent factor, adds up the
+squared loadings, and evaluates one confounder with these totals. The
+result is an approximation, not a bound: it tends to understate the
+joint bias when the confounders have similar loadings, and it overstates
+it, sometimes by a large factor, when they differ in how strongly, or
+with which sign, they relate to the treatment and the outcome (see
+<code><a href="../reference/apesens_aggregate.html">?apesens_aggregate</a></code>).</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apesens_aggregate.html">apesens_aggregate</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"T_"</span>,</span>
@@ -466,6 +494,7 @@ their joint structural strengths.</p>
 <span><span class="co">#&gt;  2 -0.06481 -0.06334 0.001463</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Each entry treated as an INDEPENDENT confounder.</span></span>
+<span><span class="co">#&gt;   This is an approximation, not a bound; see ?apesens_aggregate.</span></span>
 <span><span class="co">#&gt;   Recovered structural strengths per spec:</span></span>
 <span><span class="co">#&gt;     [1] X1: pi=0.5402 gamma_struct=0.7551</span></span>
 <span><span class="co">#&gt;     [2] X3+X4: pi=0.1338 gamma_struct=0.4150</span></span></code></pre></div>
