@@ -32,7 +32,7 @@ Compare with breakdown_k, which answers the
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -163,9 +163,16 @@ Compare with breakdown_k, which answers the
     this argument is not used.</p></dd>
 
   <dt>cluster</dt>
-<dd><p>Optional length-\(n\) cluster identifier; binary T only,
-    for cluster-robust standard errors in <code>rv_qa</code>. Missing
-    identifiers are an error.</p></dd>
+<dd><p>Optional vector of cluster identifiers, one per
+    observation used in the fit. When no <code>vcov_fun</code> is given it makes
+    the standard errors cluster-robust: the naive one, and those behind
+    <code>rv_qa</code>. For a continuous treatment this is the cluster-robust
+    covariance of the probit coefficients described in
+    <code><a href="apesens.html">apesens</a></code>; for a binary treatment the fixed-correlation
+    fits use their clustered sandwich. With a <code>vcov_fun</code> and a
+    continuous treatment <code>cluster</code> is not used (a warning says so).
+    Missing identifiers, a wrong length or a single cluster are an error
+    where it is used.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -182,7 +189,8 @@ Compare with breakdown_k, which answers the
       <code>cap_r2</code>.</p></li>
 <li><p><code>alpha</code>, <code>cap_r2</code>: settings.</p></li>
 <li><p><code>naive_ape</code>, <code>naive_se</code>, <code>naive_t</code>: the
-      unadjusted estimate.</p></li>
+      unadjusted estimate. When <code>cluster</code> made the standard error,
+      <code>naive_vcov = "cluster"</code> and <code>n_clusters</code> are added.</p></li>
 <li><p><code>grid</code>: data frame with the per-\(r\) worst-case APE,
       SE, and \(|t|\).</p></li>
 </ul><p>Has a custom <code>print</code> method giving the verbal interpretation.</p>

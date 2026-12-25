@@ -40,7 +40,7 @@ Resamples that give no result are left out, and one warning says how
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -142,11 +142,16 @@ Resamples that give no result are left out, and one warning says how
 <dd><p>Response, treatment, design (with intercept).</p></dd>
 
   <dt>benchmarks, groups, cor_XU_grid, k, signs, construction_seed,
-    cap_r2, vcov_fun</dt>
+    cap_r2</dt>
 <dd><p>Passed through to
     <code><a href="benchmark_structural_range.html">benchmark_structural_range</a></code> on each replicate.
     Supply <code>groups = list(name = c("X1", "X2"))</code> for grouped
     structural-equivalence (continuous treatments only).</p></dd>
+
+  <dt>vcov_fun</dt>
+<dd><p>Not applied: the replicates supply values only, and
+    their standard errors (model-based, in the per-replicate table) are
+    not used.</p></dd>
 
   <dt>n_boot</dt>
 <dd><p>Number of bootstrap replicates. Default 200.</p></dd>

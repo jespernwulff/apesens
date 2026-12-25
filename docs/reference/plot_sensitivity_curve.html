@@ -24,7 +24,7 @@ Works for continuous treatments (closed form, instant) and binary
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,9 +147,11 @@ Works for continuous treatments (closed form, instant) and binary
     the fixed-correlation fit has its own sandwich covariance.</p></dd>
 
   <dt>cluster</dt>
-<dd><p>Optional cluster identifiers (length n) for cluster-robust
-    standard errors of the fixed-correlation fits. Binary treatments only.
-    Missing identifiers are an error.</p></dd>
+<dd><p>Optional cluster identifiers (length n) for a
+    cluster-robust band: for a binary treatment through the sandwich of
+    the fixed-correlation fits, for a continuous treatment through the
+    covariance of the probit coefficients when no <code>vcov_fun</code> is given
+    (as in <code><a href="apesens.html">apesens</a></code>). Missing identifiers are an error.</p></dd>
 
   <dt>side</dt>
 <dd><p>Which sign products of the benchmark multiples to draw:

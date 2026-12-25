@@ -24,7 +24,7 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -197,22 +197,38 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
 <dd><p>Function taking a glm fit and returning a covariance
     matrix for the probit coefficients. Default <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov</a></code>. Pass
     <code>function(f) sandwich::vcovHC(f, type = "HC3")</code> for HC3. It is
-    applied to an internal refit with other column names, so a cluster
-    variable must be given as a vector, not as a formula:
-    <code>function(f) sandwich::vcovCL(f, cluster = df$id)</code>. With clustered
-    data the analytic standard error is only partly cluster-robust (the
-    terms for the residual treatment variance and for the average over the
-    regressors treat observations as independent); prefer
+    applied to an internal refit of the full sample whose data hold only
+    the regressors, under the column names of the design matrix. A cluster
+    variable inside it must therefore be a vector, not a formula:
+    <code>function(f) sandwich::vcovCL(f, cluster = df$id)</code>. A formula is
+    looked up outside the data of the fit (R stops, or takes an object of
+    that name from the workspace, whatever it holds), and a warning says
+    so. For clustered data <code>cluster</code> gives the same covariance without
+    such a function. <code>vcov_fun</code> is not applied inside bootstrap
+    resamples, which supply values only. With clustered data the analytic
+    standard error is only partly cluster-robust (the terms for the
+    residual treatment variance and for the average over the regressors
+    treat observations as independent); for intervals prefer
     <code>bootstrap = TRUE</code> with <code>cluster</code>. For a binary treatment
     <code>vcov_fun</code> enters the naive standard error only.</p></dd>
 
   <dt>cluster</dt>
-<dd><p>Optional vector of cluster IDs (length n). With
-    <code>bootstrap = TRUE</code>, clusters are resampled with replacement. For a
-    binary treatment it also gives cluster-robust standard errors of the
-    sensitivity cells without a bootstrap. For a continuous treatment
-    without a bootstrap it is not used (a warning says so). Missing IDs
-    are an error where it is used.</p></dd>
+<dd><p>Optional vector of cluster IDs, one per observation used
+    in the fit (if <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> dropped rows with missing values, drop the
+    same rows). With <code>bootstrap = TRUE</code>, clusters are resampled with
+    replacement. When no <code>vcov_fun</code> is given it also makes the
+    analytic standard errors cluster-robust: the naive standard error and
+    the standard errors of the sensitivity cells. For a continuous
+    treatment this is a cluster-robust covariance of the probit
+    coefficients with the factor \(G/(G-1)\) for \(G\) clusters, the
+    covariance that <code>sandwich::vcovCL(fit, cluster)</code> returns for a
+    glm; see <code>vcov_fun</code> for what it leaves out (a message repeats
+    it). For a binary treatment the cells use the clustered sandwich of
+    the constrained bivariate likelihood. A <code>vcov_fun</code> that is given
+    keeps precedence for the probit coefficients; for a continuous
+    treatment without a bootstrap <code>cluster</code> is then not used (a
+    warning says so). Missing IDs, a wrong length or a single cluster are
+    an error where it is used.</p></dd>
 
   <dt>construction_seed</dt>
 <dd><p>Integer seed for the orthogonal-basis construction
@@ -275,7 +291,11 @@ Auto-detects continuous vs binary treatment. For a continuous treatment
 <p>(implied APE range per benchmark and k), and <code>details</code></p>
 
 
-<p>(the full per-cell sensitivity table). <code>mode =
+<p>(the full per-cell sensitivity table). When <code>cluster</code> made the
+  naive standard error, the result also has <code>naive_vcov = "cluster"</code></p>
+
+
+<p>and <code>n_clusters</code>. <code>mode =
   "structural_strict"</code> without a bootstrap returns <code>details</code> only,
   one row per <code>k</code>, with the evaluated <code>sign_product</code>.</p>
 

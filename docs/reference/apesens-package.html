@@ -16,7 +16,7 @@
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -155,7 +155,8 @@
   <code><a href="https://sandwich.R-Forge.R-project.org/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). A benchmark's strength is itself estimated:
   <code>bootstrap = TRUE</code> re-estimates it in every resample, and with
   <code>cluster</code> whole clusters are resampled, which is the recommended
-  route for clustered data.</p>
+  route for clustered data. Without a bootstrap <code>cluster</code> makes the
+  analytic standard errors cluster-robust (see <code><a href="apesens.html">apesens</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

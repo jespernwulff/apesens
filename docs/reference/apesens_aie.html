@@ -20,7 +20,7 @@ range."><meta property="og:image" content="https://jespernwulff.github.io/apesen
     
     <a class="navbar-brand me-2" href="../index.html">apesens</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
     
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -133,8 +133,11 @@ range.</p>
 <dd><p>One minus the level of the simultaneous interval.</p></dd>
 
   <dt>cluster</dt>
-<dd><p>Optional vector with one entry per row of the fit: whole
-    clusters are then resampled. Missing entries are an error.</p></dd>
+<dd><p>Optional vector with one entry per row of the fit. The
+    standard error of the naive AIE is then cluster-robust (covariance of
+    the probit coefficients as in <code><a href="apesens.html">apesens</a></code>), and with
+    <code>bootstrap = TRUE</code> whole clusters are resampled. Missing entries
+    are an error.</p></dd>
 
   <dt>seed</dt>
 <dd><p>Seed for the resampling. The caller's random-number stream
@@ -220,7 +223,9 @@ data, and only the range, not a single corner, should be read.</p>
 <p>An object of class <code>apesens_aie_result</code>, a list with components</p>
 <dl><dt>naive</dt>
 <dd><p>The AIE of the fit, its standard error (delta method over
-  the probit coefficients) and their ratio.</p></dd>
+  the probit coefficients) and their ratio. With <code>cluster</code> the
+  standard error is cluster-robust, and the result also has
+  <code>naive_vcov = "cluster"</code> and <code>n_clusters</code>.</p></dd>
 
 <dt>box</dt>
 <dd><p>One row per interacted variable: <code>lambda</code> (slope in the
