@@ -428,9 +428,23 @@ apesens_aie <- function(fit, interaction_vars, benchmark,
   labels <- sprintf("s_%s=%+d|s_%s=%+d", var1, as.integer(.AIE_BOX_SIGNS$s1),
                     var2, as.integer(.AIE_BOX_SIGNS$s2))
 
+  ## After 1.1.0: `cluster` is checked whether or not there is a bootstrap,
+  ## and it makes the standard error of the naive AIE cluster-robust (it
+  ## used to be read by the bootstrap only).
+  n_clusters <- NA_integer_
+  if (!is.null(cluster)) {
+    if (length(cluster) != n) {
+      stop("`cluster` must have length n (= ", n, ", the rows of the ",
+           "fit); got length ", length(cluster), ".")
+    }
+    n_clusters <- length(unique(.check_cluster_ids(cluster)))
+  }
+
   ## Full sample. aie_glm_2way_cc() with data = NULL re-reads the data of the
   ## fit and checks that they still reproduce it.
-  nv <- aie_glm_2way_cc(fit, var1, var2, h = h)
+  nv <- aie_glm_2way_cc(fit, var1, var2, h = h,
+                        vcov_fun = if (is.null(cluster)) stats::vcov
+                                   else .cluster_vcov_fun(cluster))
   P0 <- .aie_box_prims(fit, data, var1, var2, benchmark, h = h)
   if (any(!is.finite(P0))) {
     stop("apesens_aie(): the fit does not give finite values for the ",
@@ -554,7 +568,7 @@ apesens_aie <- function(fit, interaction_vars, benchmark,
                      naive_sd = stats::sd(BP[ok, "naive"]),
                      primitives = BP, draws = draws)
   }
-  structure(list(
+  out <- list(
     naive = list(aie = nv$aie, se = nv$se, t = nv$t),
     interaction_vars = c(var1, var2),
     benchmark = benchmark,
@@ -567,8 +581,13 @@ apesens_aie <- function(fit, interaction_vars, benchmark,
     alpha = alpha,
     boot = boot_out,
     h = nv$h,
-    n = n),
-    class = "apesens_aie_result")
+    n = n)
+  ## After 1.1.0 (only then, so that other results keep their layout).
+  if (!is.null(cluster)) {
+    out$naive_vcov <- "cluster"
+    out$n_clusters <- n_clusters
+  }
+  structure(out, class = "apesens_aie_result")
 }
 
 print.apesens_aie_result <- function(x, digits = 4, ...) {
@@ -578,6 +597,8 @@ print.apesens_aie_result <- function(x, digits = 4, ...) {
   cat("Average interaction effect (AIE) of ", v[1L], " x ", v[2L],
       ": sensitivity to an omitted variable\n", sep = "")
   cat("  Naive AIE ", fmt(x$naive$aie), " (SE ", fmt(x$naive$se),
+      if (identical(x$naive_vcov, "cluster"))
+        paste0(", cluster-robust, ", x$n_clusters, " clusters"),
       "), n = ", x$n, "\n", sep = "")
   cat("  Benchmark '", x$benchmark, "': probit coefficient ",
       fmt(x$box$gamma_B[1L]), "; slope of ", v[1L], " ", fmt(x$box$lambda[1L]),

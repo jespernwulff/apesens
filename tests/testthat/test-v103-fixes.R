@@ -148,9 +148,16 @@ test_that("missing cluster ids stop wherever cluster is used", {
   ## a factor in which the missing ids are a level of their own
   expect_error(apesens(fc, "t_", "x", k = 1, bootstrap = TRUE, n_boot = 3,
                        cluster = addNA(factor(idn)), progress = FALSE), msg)
-  ## not used: a warning about that, as before, and a result
-  expect_warning(r <- apesens(fc, "t_", "x", k = 1, cluster = idn),
-                 "used by the bootstrap only")
+  ## After 1.1.0 a continuous treatment reads `cluster` without a bootstrap
+  ## as well (it gave a warning that it was not used, and a result), so
+  ## missing ids stop there too; with a `vcov_fun` it is still not used.
+  expect_error(apesens(fc, "t_", "x", k = 1, cluster = idn), msg)
+  expect_error(apesens_rv(fc, "t_", cluster = idn), msg)
+  expect_error(plot_sensitivity_curve(fc, "t_", cluster = idn, plot = FALSE),
+               msg)
+  expect_error(apesens_aie(fi, c("t_", "w"), "x", k = 1, cluster = idn), msg)
+  expect_message(r <- apesens(fc, "t_", "x", k = 1, cluster = id),
+                 "cluster-robust covariance")
   expect_true(is.finite(r$envelope$ape_lo))
   ## complete ids
   r2 <- apesens(fc, "t_", "x", mode = "observable", k = 1, bootstrap = TRUE,

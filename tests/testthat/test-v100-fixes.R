@@ -152,12 +152,19 @@ test_that("ignored arguments are announced", {
   D <- make_cont()
   fc <- glm(y ~ d + x1 + x2, pr, D)
   f01 <- glm(yb ~ tb + x1 + x2, pr, D)
-  expect_warning(apesens(fc, "d", "x1", k = 1, cluster = D$firm),
-                 "`cluster` is used by the bootstrap only")
+  ## After 1.1.0 `cluster` is used here (it gave a warning that it was not):
+  ## a message says what it does, and a `vcov_fun` beside it keeps precedence.
+  expect_message(apesens(fc, "d", "x1", k = 1, cluster = D$firm),
+                 "cluster-robust covariance of the probit coefficients")
+  expect_warning(apesens(fc, "d", "x1", k = 1, cluster = D$firm,
+                         vcov_fun = stats::vcov),
+                 "`cluster` is not used in this call")
   expect_message(apesens(f01, "tb", "x1", k = 1, mode = "structural_range"),
                  "is not available")
-  expect_message(apesens(f01, "tb", "x1", k = 1, cluster = D$firm),
-                 "naive standard error is not clustered")
+  ## After 1.1.0 the naive standard error of a binary treatment is clustered
+  ## by `cluster` too, so the message that it was not is gone.
+  expect_silent(rcl <- apesens(f01, "tb", "x1", k = 1, cluster = D$firm))
+  expect_identical(rcl$naive_vcov, "cluster")
   expect_silent(apesens(f01, "tb", "x1", k = 1))
   skip_if_not_installed("sandwich")
   expect_message(apesens(f01, "tb", "x1", k = 1, vcov_fun = sandwich::vcovHC),

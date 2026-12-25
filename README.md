@@ -144,7 +144,7 @@ Additional capabilities:
 * Structural calibration under the proposed multiple: the benchmark's loadings are recovered in the model in which the omitted variable is `k` times as strong, for single and grouped benchmarks, with a status for every infeasible cell. `structural_multiples()` returns the multiple at which the implied APE reaches zero and the largest feasible multiple.
 * Standard errors for the population APE: the delta method over the probit coefficients, the residual treatment variance and the average over the regressors; for a continuous treatment the coefficient-only standard error is returned beside it in the per-cell table.
 * Simultaneous sampling interval for a sensitivity range via `apesens_simultaneous()` / `simultaneous_interval()`, with resamples that lose a candidate counted and reported.
-* Robust covariance matrices for the probit coefficients through `vcov_fun` (for example `sandwich::vcovHC`) with a continuous treatment. With clustered data use `bootstrap = TRUE` together with `cluster`; for a binary treatment `cluster` also gives cluster-robust standard errors of the cells without a bootstrap.
+* Robust covariance matrices for the probit coefficients through `vcov_fun` (for example `sandwich::vcovHC`) with a continuous treatment. With clustered data pass the cluster identifiers as `cluster`: under `bootstrap = TRUE` whole clusters are resampled, and without a bootstrap the standard errors are cluster-robust (for a continuous treatment through the covariance of the probit coefficients; for intervals use the bootstrap).
 * Parallel bootstrap via `n_cores`.
 
 ## Vignettes
@@ -161,7 +161,7 @@ browseURL(system.file("doc/apesens-applied-workflow.html", package = "apesens"))
 
 ## Status
 
-Version 1.1.0. What has been checked: the test suite has 1766 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
+Version 1.1.1. What has been checked: the test suite has 1906 expectations, among them comparisons of the implied APE with the truth in simulated designs. The package has been built, checked and tested on Windows under R 4.2.1 and R 4.5.2, and a GitHub Actions workflow runs `R CMD check` and the tests on Linux, macOS and Windows. It is not on CRAN.
 
 Limits to know about. The standard error at a benchmark multiple treats the estimated benchmark as known; use the bootstrap, and `apesens_simultaneous()` for a range. The analytic standard errors treat observations as independent. The range of `apesens_aie()` has no coverage level without its bootstrap interval, and it rests on the form of confounding stated in its help page. `apesens_aie_sbi()` needs a probit fit and two continuous interacted variables; the corpus behind it is simulated without further controls (its support diagnostic says when a fit lies outside it), and its result depends on which of the two variables is listed first. `apesens_aggregate()` is an approximation that can understate or overstate the joint bias. It and the deprecated functions recover the benchmark at `k = 1` and scale, not under the proposed multiple.
 

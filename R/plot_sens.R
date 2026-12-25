@@ -596,8 +596,25 @@ plot_sensitivity_curve <- function(fit, treatment, result = NULL, boot = NULL,
                                    vcov_fun = stats::vcov, cluster = NULL,
                                    side = "both", plot = TRUE,
                                    progress = FALSE, ...) {
+  vcov_given <- !missing(vcov_fun)
   .check_alpha(alpha)
   parts <- .plot_fit_parts(fit, treatment, cluster)
+  ## After 1.1.0: for a continuous treatment `cluster` without a `vcov_fun`
+  ## gives the cluster-robust covariance of the probit coefficients, as in
+  ## apesens(); it used to be ignored there.
+  if (!parts$binary) {
+    if (vcov_given) {
+      .warn_vcov_fun_formula(vcov_fun, colnames(parts$X_design))
+      if (!is.null(cluster)) {
+        warning("Continuous treatment: `vcov_fun` is given, so `cluster` is ",
+                "not used. Leave `vcov_fun` out for cluster-robust standard ",
+                "errors from `cluster`.", call. = FALSE)
+      }
+    } else if (!is.null(cluster)) {
+      .check_cluster_ids(cluster)
+      vcov_fun <- .cluster_vcov_fun(cluster)
+    }
+  }
   results <- .as_result_list(result, "result")
   boots <- .as_result_list(boot, "boot")
   ttype <- if (parts$binary) "binary" else "continuous"

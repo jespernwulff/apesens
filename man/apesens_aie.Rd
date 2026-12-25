@@ -44,8 +44,11 @@ apesens_aie(fit, interaction_vars, benchmark,
     range at each multiple.}
   \item{n_boot}{Number of resamples.}
   \item{alpha}{One minus the level of the simultaneous interval.}
-  \item{cluster}{Optional vector with one entry per row of the fit: whole
-    clusters are then resampled. Missing entries are an error.}
+  \item{cluster}{Optional vector with one entry per row of the fit. The
+    standard error of the naive AIE is then cluster-robust (covariance of
+    the probit coefficients as in \code{\link{apesens}}), and with
+    \code{bootstrap = TRUE} whole clusters are resampled. Missing entries
+    are an error.}
   \item{seed}{Seed for the resampling. The caller's random-number stream
     is left as it was.}
   \item{h}{Step(s) of the numerical cross-difference behind the AIE;
@@ -114,7 +117,9 @@ data, and only the range, not a single corner, should be read.
 \value{
 An object of class \code{apesens_aie_result}, a list with components
 \item{naive}{The AIE of the fit, its standard error (delta method over
-  the probit coefficients) and their ratio.}
+  the probit coefficients) and their ratio. With \code{cluster} the
+  standard error is cluster-robust, and the result also has
+  \code{naive_vcov = "cluster"} and \code{n_clusters}.}
 \item{box}{One row per interacted variable: \code{lambda} (slope in the
   benchmark's projection), \code{gamma_B} (probit coefficient of the
   benchmark), \code{g} (their product, the half-width of the box at

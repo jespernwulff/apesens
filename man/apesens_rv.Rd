@@ -61,9 +61,16 @@ apesens_rv(fit, treatment,
   \item{signs}{List of \code{c(s_T, s_Y)} sign pairs. All four by
     default. For binary T only the worst-case sign product is needed and
     this argument is not used.}
-  \item{cluster}{Optional length-\eqn{n} cluster identifier; binary T only,
-    for cluster-robust standard errors in \code{rv_qa}. Missing
-    identifiers are an error.}
+  \item{cluster}{Optional vector of cluster identifiers, one per
+    observation used in the fit. When no \code{vcov_fun} is given it makes
+    the standard errors cluster-robust: the naive one, and those behind
+    \code{rv_qa}. For a continuous treatment this is the cluster-robust
+    covariance of the probit coefficients described in
+    \code{\link{apesens}}; for a binary treatment the fixed-correlation
+    fits use their clustered sandwich. With a \code{vcov_fun} and a
+    continuous treatment \code{cluster} is not used (a warning says so).
+    Missing identifiers, a wrong length or a single cluster are an error
+    where it is used.}
 }
 \value{
   Object of class \code{apesens_rv_result}: list with components
@@ -76,7 +83,8 @@ apesens_rv(fit, treatment,
       \code{cap_r2}.
     \item \code{alpha}, \code{cap_r2}: settings.
     \item \code{naive_ape}, \code{naive_se}, \code{naive_t}: the
-      unadjusted estimate.
+      unadjusted estimate. When \code{cluster} made the standard error,
+      \code{naive_vcov = "cluster"} and \code{n_clusters} are added.
     \item \code{grid}: data frame with the per-\eqn{r} worst-case APE,
       SE, and \eqn{|t|}.
   }

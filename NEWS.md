@@ -1,5 +1,90 @@
 # apesens NEWS
 
+## apesens 1.1.1 (2026-12-25)
+
+Clustered data. `cluster` now gives cluster-robust standard errors wherever a
+call computes an analytic standard error, and a cluster bootstrap can be
+combined with a cluster-robust `vcov_fun`. No estimate changes (implied APEs,
+ranges, `rv_q`, bootstrap tables and simultaneous intervals). Calls without
+`cluster` return what they returned, with two exceptions described below: a
+`vcov_fun` that contains a formula gives a warning, and the per-resample
+standard errors of a bootstrap with a `vcov_fun` are model-based.
+
+### `cluster` without a bootstrap
+
+* For a continuous treatment `cluster` was read by the bootstrap only:
+  `apesens()` warned that it was not used, and `apesens_rv()` and
+  `plot_sensitivity_curve()` ignored it without a word. It now gives the
+  probit coefficients a cluster-robust covariance, which enters the naive
+  standard error, the standard errors of the cells, `rv_qa` and the band of
+  the curve. The covariance is the one of
+  `vcov_fun = function(f) sandwich::vcovCL(f, cluster = id)` (factor
+  G / (G - 1) for G clusters), computed without the sandwich package and
+  from ids that are checked against the rows of the fit. As with that
+  function, the two other terms of the standard error (residual treatment
+  variance, average over the regressors) treat rows as independent and the
+  benchmark's strength is taken as given; `apesens()` says so in a message.
+  For intervals the bootstrap with `cluster` remains the route to prefer.
+* `apesens_rv()` with `engine = "construction"` ignored `cluster` for both
+  treatment types and now uses it in the same way.
+* For a binary treatment `cluster` already clustered the sensitivity cells
+  and `rv_qa`, but the naive standard error and t in the header of
+  `apesens()` and `apesens_rv()` stayed unclustered unless a cluster-robust
+  `vcov_fun` was given as well. `cluster` now clusters them too.
+* The same under `bootstrap = TRUE`, for both treatment types: with `cluster`
+  the naive standard error in the header is clustered.
+* `apesens_aie()`: with `cluster` the standard error of the naive AIE is
+  cluster-robust, with or without a bootstrap (`cluster` was read by the
+  bootstrap only).
+* A `vcov_fun` that is given keeps precedence for the covariance of the
+  probit coefficients. For a continuous treatment without a bootstrap
+  `cluster` is then not used, and a warning says so.
+* `plot()` draws the interval of the naive APE from the standard error of
+  the result it is given, so it is the cluster-robust one for such a result.
+* The printed header marks such a standard error
+  ("[SE cluster-robust, 80 clusters]"), and the result says so in two new
+  elements, `$naive_vcov` (`"cluster"`) and `$n_clusters`, in `apesens()`,
+  `apesens_rv()` and `apesens_aie()`. They exist only when `cluster` made
+  the standard error.
+* Because `cluster` is now read on these paths, ids that do not fit the rows
+  of the fit stop there as they do elsewhere: a wrong length, a missing id,
+  a formula or a data frame in place of the vector. Where `cluster` is not
+  used (a `vcov_fun` is given, continuous treatment, no bootstrap) it is not
+  checked, as before.
+* Without a `vcov_fun`, a `cluster` that holds a single cluster stops: the
+  covariance needs at least two. In 1.1.0 such a call gave `NaN` standard
+  errors for a binary treatment and a bootstrap in which every resample is
+  the full sample (with a `vcov_fun` it still does).
+
+### A cluster bootstrap together with `vcov_fun`
+
+* For a continuous treatment, `bootstrap = TRUE` with `cluster` and a
+  cluster-robust `vcov_fun` in one call stopped with "All bootstrap
+  replicates failed" when the clusters differ in size: the covariance
+  function was applied inside every resample, with the ids of the full
+  sample. With clusters of equal size the call ran, with ids that did not
+  belong to the resampled rows (the bootstrap table does not depend on
+  them). The resamples now supply values only, and `vcov_fun` is applied to
+  the full sample. `bootstrap_structural_range()` called directly has no
+  full-sample step and does not apply `vcov_fun` at all.
+* The standard-error columns of the per-resample table (`se`, `t`, `se_coef`
+  and `se_full` in `attr(result$details, "per_boot")`) are therefore
+  model-based in every
+  bootstrap call; with a `vcov_fun` they came from that function. Nothing in
+  the package reads them.
+
+### A formula inside `vcov_fun`
+
+* `vcov_fun` is applied to an internal refit whose data hold only the
+  regressors, so a formula such as `cluster = ~id` is not looked up in the
+  data of the fit. R then stops with "object not found" (as the help page
+  says), but when the workspace holds an object of that name it is used
+  without a message, whether or not it matches the rows of the fit.
+  `apesens()`, `apesens_rv()` and `plot_sensitivity_curve()` now give a
+  warning when `vcov_fun` contains a formula whose variables are not
+  regressors of the model. The check reads the function as written: a
+  formula kept in a variable is not seen.
+
 ## apesens 1.1.0 (2026-12-23)
 
 Changes what one number for `cor_XU` means when the benchmark is a group of

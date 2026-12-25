@@ -50,10 +50,13 @@ bootstrap_outer_envelope(boot_agg, sign_filter = NULL,
 \arguments{
   \item{Y, T_vec, X_design}{Response, treatment, design (with intercept).}
   \item{benchmarks, groups, cor_XU_grid, k, signs, construction_seed,
-    cap_r2, vcov_fun}{Passed through to
+    cap_r2}{Passed through to
     \code{\link{benchmark_structural_range}} on each replicate.
     Supply \code{groups = list(name = c("X1", "X2"))} for grouped
     structural-equivalence (continuous treatments only).}
+  \item{vcov_fun}{Not applied: the replicates supply values only, and
+    their standard errors (model-based, in the per-replicate table) are
+    not used.}
   \item{n_boot}{Number of bootstrap replicates. Default 200.}
   \item{alpha}{Significance level for the empirical quantile CI.}
   \item{cluster}{Optional length-n vector of cluster IDs. When supplied,

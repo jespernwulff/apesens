@@ -71,7 +71,8 @@
   \code{sandwich::vcovHC}). A benchmark's strength is itself estimated:
   \code{bootstrap = TRUE} re-estimates it in every resample, and with
   \code{cluster} whole clusters are resampled, which is the recommended
-  route for clustered data.
+  route for clustered data. Without a bootstrap \code{cluster} makes the
+  analytic standard errors cluster-robust (see \code{\link{apesens}}).
 }
 \references{
   Cinelli, C., and Hazlett, C. (2020). Making sense of sensitivity.

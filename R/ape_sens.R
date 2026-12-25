@@ -107,6 +107,69 @@
   }
   invisible(vcov_fun)
 }
+## After 1.1.0: the variables of formulas written inside `vcov_fun`. The
+## function is applied to an internal refit whose data hold the outcome, the
+## treatment and the other regressors under the column names of the design
+## matrix, and nothing else. A formula such as `cluster = ~id` is therefore
+## not looked up in the user's data: R stops with "object not found", or
+## takes an object of that name from the workspace, whatever it holds.
+## Functions that belong to a package are not searched (their formulas are
+## not the user's).
+.vcov_fun_formula_vars <- function(vcov_fun) {
+  if (!is.function(vcov_fun) || is.primitive(vcov_fun)) return(character(0))
+  env <- environment(vcov_fun)
+  if (is.environment(env) && isNamespace(env)) return(character(0))
+  out <- character(0)
+  walk <- function(e) {
+    if (!is.call(e)) return(invisible(NULL))
+    if (identical(e[[1L]], as.name("~"))) {
+      out <<- c(out, all.vars(e))
+      return(invisible(NULL))
+    }
+    for (i in seq_along(e)) {
+      if (identical(e[[i]], quote(expr = ))) next
+      walk(e[[i]])
+    }
+    invisible(NULL)
+  }
+  b <- tryCatch(body(vcov_fun), error = function(e) NULL)
+  tryCatch(walk(b), error = function(e) NULL)
+  unique(out)
+}
+## One warning when such a formula names something that the internal refit
+## does not hold (`known`: the column names of the design matrix).
+.warn_vcov_fun_formula <- function(vcov_fun, known) {
+  vars <- setdiff(.vcov_fun_formula_vars(vcov_fun),
+                  c(known, "Y", "T_", "U", "."))
+  if (length(vars) == 0L) return(invisible(FALSE))
+  warning("`vcov_fun` contains a formula with ",
+          paste(sQuote(vars, FALSE), collapse = ", "),
+          ". `vcov_fun` is applied to an internal refit whose data hold ",
+          "only the regressors of the model, so the formula is not looked ",
+          "up in your data: R stops with \"object not found\", or uses an ",
+          "object of that name from the workspace, whether or not it ",
+          "matches the rows of the fit. Give the variable itself, e.g. ",
+          "function(f) sandwich::vcovCL(f, cluster = df$id), or pass the ",
+          "ids as `cluster` and leave `vcov_fun` out.", call. = FALSE)
+  invisible(TRUE)
+}
+## `cluster` as an argument of a function that takes a fit: one entry per
+## row of the fit, none missing. Returns the number of clusters. `lists`:
+## also accept a plain list with one id per row, which the cluster bootstrap
+## of a continuous treatment has always read through as.character().
+.check_cluster_arg <- function(cluster, n, lists = FALSE) {
+  as_list <- isTRUE(lists) && is.list(cluster) && !is.data.frame(cluster) &&
+    length(cluster) == n && all(lengths(cluster) == 1L)
+  if (!as_list && (!is.atomic(cluster) || length(cluster) != n)) {
+    stop("`cluster` must be a vector with one entry per observation used ",
+         "in the fit (n = ", n, "); got ",
+         if (is.atomic(cluster)) paste("length", length(cluster))
+         else paste("an object of class", class(cluster)[1L]),
+         ". Pass the variable itself (not its name or a formula), and if ",
+         "glm() dropped rows with missing values, drop the same rows.")
+  }
+  length(unique(.check_cluster_ids(cluster)))
+}
 .check_signs <- function(signs) {
   ok <- is.list(signs) && length(signs) >= 1L &&
     all(vapply(signs, function(sg) is.numeric(sg) && length(sg) >= 2L,
@@ -917,6 +980,61 @@ ape_binary_naive <- function(beta_T, gamma, T_vec, X_design) {
   out <- length(y) * ((X * sw) %*% Vm[colnames(X), colnames(X), drop = FALSE])
   colnames(out) <- colnames(X)
   out
+}
+
+## After 1.1.0: cluster-robust covariance of the coefficients of a probit glm,
+##   V = B (sum_g s_g s_g') B * G / (G - 1),
+## with B the model-based covariance, s_g the score summed over the rows of
+## cluster g and G the number of clusters. This is the convention of the
+## fixed-correlation fits for a binary treatment (.fit_biprobit_fixed_r) and
+## the default of sandwich::vcovCL() for a glm. `cluster` has one entry per
+## row of the fit, in the order of its rows. Returned in the layout of
+## stats::vcov(fit).
+.vcov_probit_cluster <- function(fit, cluster) {
+  if (!inherits(fit, "glm") || !identical(fit$family$link, "probit")) {
+    stop("Cluster-robust standard errors from `cluster` need a probit glm.",
+         call. = FALSE)
+  }
+  X <- stats::model.matrix(fit)
+  eta <- as.numeric(fit$linear.predictors)
+  y <- fit$y
+  if (is.null(y)) {                       # a fit stored with y = FALSE
+    y <- fit$fitted.values + fit$residuals * fit$family$mu.eta(eta)
+  }
+  y <- as.numeric(y)
+  if (length(y) != nrow(X) || length(eta) != nrow(X) ||
+      length(cluster) != nrow(X)) {
+    stop("`cluster` must have one entry per observation used in the fit ",
+         "(n = ", nrow(X), "); got length ", length(cluster), ".",
+         call. = FALSE)
+  }
+  id <- .check_cluster_ids(cluster)
+  G <- length(unique(id))
+  if (G < 2L) {
+    stop("`cluster` holds one cluster only; cluster-robust standard errors ",
+         "need at least two.", call. = FALSE)
+  }
+  B0 <- stats::vcov(fit)
+  ok <- !is.na(stats::coef(fit))
+  B <- if (nrow(B0) == length(ok)) B0[ok, ok, drop = FALSE] else B0
+  p <- pmin(pmax(stats::pnorm(eta), 1e-12), 1 - 1e-12)
+  sw <- (y - p) * stats::dnorm(eta) / (p * (1 - p))
+  S <- rowsum(X[, ok, drop = FALSE] * sw, id, reorder = FALSE)
+  V <- B %*% crossprod(S) %*% B * (G / (G - 1))
+  if (nrow(B0) == length(ok) && !all(ok)) {
+    out <- B0
+    out[] <- NA_real_
+    out[ok, ok] <- V
+    return(out)
+  }
+  dimnames(V) <- dimnames(B)
+  V
+}
+## The covariance function that `cluster` stands for when no `vcov_fun` is
+## given.
+.cluster_vcov_fun <- function(cluster) {
+  force(cluster)
+  function(f) .vcov_probit_cluster(f, cluster)
 }
 
 ## Standard error from the coefficient part (var_coef = g' V g), the
@@ -4603,7 +4721,10 @@ bootstrap_structural_range <- function(Y, T_vec, X_design,
         cor_XU_grid = cor_XU_grid,
         k = k, signs = signs,
         seed = construction_seed,
-        cap_r2 = cap_r2, vcov_fun = vcov_fun,
+        ## After 1.1.0: `vcov_fun` is not applied in the resamples. Only
+        ## their values are used, and a covariance function that carries
+        ## the full sample's cluster ids does not fit a resample's rows.
+        cap_r2 = cap_r2, vcov_fun = stats::vcov,
         group_interpretation = group_interpretation,
         engine = engine),
       error = function(e) .boot_fail(e))
@@ -5618,7 +5739,10 @@ latent_benchmark_r2 <- function(fit, treatment, benchmark) {
 ##
 ## Robust SEs via `vcov_fun`, e.g.:
 ##   vcov_fun = function(f) sandwich::vcovHC(f, type = "HC3")
-##   vcov_fun = function(f) sandwich::vcovCL(f, cluster = ~cluster_id)
+##   vcov_fun = function(f) sandwich::vcovCL(f, cluster = df$cluster_id)
+## (the cluster as a vector: `vcov_fun` is applied to an internal refit, in
+## which a formula finds no such column). After 1.1.0 `cluster` alone gives
+## the same covariance; see .vcov_probit_cluster().
 ## ============================================================================
 
 apesens <- function(fit, treatment, benchmark,
@@ -5644,6 +5768,7 @@ apesens <- function(fit, treatment, benchmark,
                     progress = TRUE,
                     verbose = FALSE) {
   mode_given <- !missing(mode)
+  vcov_given <- !missing(vcov_fun)
   mode <- match.arg(mode)
   group_interpretation <- match.arg(group_interpretation)
   engine <- match.arg(engine)
@@ -5737,6 +5862,24 @@ apesens <- function(fit, treatment, benchmark,
   T_ <- as.numeric(mm[, treatment])
   X_design <- mm[, setdiff(colnames(mm), treatment), drop = FALSE]
 
+  ## After 1.1.0: `cluster` is checked before anything is computed, for both
+  ## treatment types. Without a `vcov_fun` it stands for the cluster-robust
+  ## covariance of the probit coefficients (.vcov_probit_cluster) wherever
+  ## this call computes an analytic standard error: the naive one and, for a
+  ## continuous treatment, the cells. (For a binary treatment the cells have
+  ## had their own clustered sandwich since 0.9.0.) A `vcov_fun` that is
+  ## given keeps precedence. The ids are checked wherever this call uses
+  ## them; with a `vcov_fun`, a continuous treatment and no bootstrap it
+  ## does not (a warning says so below).
+  cluster_used <- !is.null(cluster) &&
+    (!vcov_given || isTRUE(bootstrap) || .is_binary_T(T_))
+  n_clusters <- if (!cluster_used) NA_integer_
+                else .check_cluster_arg(cluster, length(Y),
+                                        lists = !.is_binary_T(T_))
+  cluster_se <- !is.null(cluster) && !vcov_given
+  if (cluster_se) vcov_fun <- .cluster_vcov_fun(cluster)
+  if (vcov_given) .warn_vcov_fun_formula(vcov_fun, colnames(X_design))
+
   ## Re-fit with our canonical column names so internal functions work.
   naive_fit <- fit_naive_probit(Y, T_, X_design)
   naive_info <- ape_delta_method_se(naive_fit, T_, X_design,
@@ -5775,16 +5918,6 @@ apesens <- function(fit, treatment, benchmark,
            "c(kT, kY) pairs are available for continuous treatments in ",
            "mode = 'observable' only.")
     }
-    if (!is.null(cluster) &&
-        (!is.atomic(cluster) || length(cluster) != length(Y))) {
-      stop("`cluster` must be a vector with one entry per observation used ",
-           "in the fit (n = ", length(Y), "); got ",
-           if (is.atomic(cluster)) paste("length", length(cluster))
-           else paste("an object of class", class(cluster)[1L]),
-           ". Pass the variable itself (not its name or a formula), and if ",
-           "glm() dropped rows with missing values, drop the same rows.")
-    }
-    if (!is.null(cluster)) .check_cluster_ids(cluster)
     ## After 0.9.3: also say so when a structural mode was asked for by name
     ## (it used to be replaced by "observable" without a word).
     ign <- c(if (mode_given && !identical(mode, "observable"))
@@ -5796,26 +5929,33 @@ apesens <- function(fit, treatment, benchmark,
               "benchmark's observable latent strength with U independent of X ",
               "(see ?apesens).")
     }
-    if (!missing(vcov_fun)) {
+    if (vcov_given) {
       message("Binary treatment: `vcov_fun` is used for the naive standard ",
               "error only. The sensitivity cells use the sandwich variance ",
               "of the constrained bivariate likelihood (clustered when ",
               "`cluster` is given).")
     }
-    if (!is.null(cluster) && !isTRUE(bootstrap) && missing(vcov_fun)) {
-      message("Binary treatment: `cluster` clusters the sensitivity cells; ",
-              "the naive standard error is not clustered unless a ",
-              "cluster-robust `vcov_fun` is supplied.")
-    }
+    ## After 1.1.0: with `cluster` and no `vcov_fun` the naive standard error
+    ## is clustered as well, so the message that it was not is gone.
     mode <- "observable"
     group_interpretation <- NA
     cor_XU <- NA_real_
   } else if (!is.null(cluster) && !isTRUE(bootstrap)) {
-    ## After 0.9.3: `cluster` used to be ignored here without a word.
-    warning("Continuous treatment: `cluster` is used by the bootstrap only ",
-            "(bootstrap = TRUE). The analytic standard errors of this call ",
-            "are not clustered; pass a cluster-robust `vcov_fun` for the ",
-            "coefficient part, or use the bootstrap.", call. = FALSE)
+    ## After 0.9.3: `cluster` used to be ignored here without a word. After
+    ## 1.1.0 it is used unless a `vcov_fun` was given.
+    if (vcov_given) {
+      warning("Continuous treatment: `vcov_fun` is given, so `cluster` is ",
+              "not used in this call. Leave `vcov_fun` out for ",
+              "cluster-robust standard errors from `cluster`, or use ",
+              "bootstrap = TRUE, where `cluster` sets what is resampled.",
+              call. = FALSE)
+    } else {
+      message("Continuous treatment: with `cluster` the standard errors use ",
+              "a cluster-robust covariance of the probit coefficients. ",
+              "Their two other terms (residual treatment variance, average ",
+              "over the regressors) treat rows as independent; for ",
+              "intervals prefer bootstrap = TRUE with `cluster`.")
+    }
   }
 
   result <- list(
@@ -5835,6 +5975,12 @@ apesens <- function(fit, treatment, benchmark,
                            se  = naive_info$se,
                            t   = naive_info$ape / naive_info$se)
   )
+  ## After 1.1.0 (only then, so that other results keep their layout; and
+  ## not inside `naive`, which stays three numbers).
+  if (cluster_se) {
+    result$naive_vcov <- "cluster"
+    result$n_clusters <- n_clusters
+  }
 
   if (is_binary_T) {
     bin_members <- if (is_grouped) benchmark[[1L]] else benchmark
@@ -5981,16 +6127,19 @@ apesens <- function(fit, treatment, benchmark,
       ## was returned with no per_boot / CI. Each replicate re-fits the
       ## naive probit on the resampled data and re-runs benchmark_sensitivity.
       compute_obs <- function(Y_b, T_b, X_b, naive_fit_b) {
+        ## After 1.1.0: `vcov_fun` is not applied in the resamples. Only
+        ## their values are used, and a covariance function that carries
+        ## the full sample's cluster ids does not fit a resample's rows.
         bt_b <- if (is_grouped)
           benchmark_covariates(Y_b, T_b, X_b, X_names = character(0),
-                               groups = benchmark, vcov_fun = vcov_fun)
+                               groups = benchmark, vcov_fun = stats::vcov)
         else NULL
         benchmark_sensitivity(Y_b, T_b, X_b, naive_fit_b,
                               benchmark_table = bt_b,
                               benchmarks = benchmarks_to_use,
                               k = k, signs = signs,
                               seed = construction_seed, cap_r2 = cap_r2,
-                              vcov_fun = vcov_fun, engine = engine,
+                              vcov_fun = stats::vcov, engine = engine,
                               verbose = FALSE)
       }
       boot_agg <- .bootstrap_apesens_cells(
@@ -6054,11 +6203,12 @@ apesens <- function(fit, treatment, benchmark,
                        stringsAsFactors = FALSE)
           } else {
             sg <- .strict_signs(tgt)
+            ## After 1.1.0: not the user's `vcov_fun` (see compute_obs).
             sw <- sensitivity_sweep(Y_b, T_b, X_b, naive_fit_b,
                                     r2_T_grid = c(tgt$r2_T),
                                     r2_Y_ach_grid = c(tgt$r2_Y),
                                     signs = list(sg),
-                                    vcov_fun = vcov_fun,
+                                    vcov_fun = stats::vcov,
                                     engine = engine)
             data.frame(benchmark = benchmark, k = kv, ape = sw$ape[1L],
                        status = "ok",
@@ -6164,8 +6314,14 @@ print.apesens_result <- function(x, digits = 4, ...) {
     cat("              [binary T -> bivariate probit at the implied ",
         "correlation]\n", sep = "")
   }
-  cat(sprintf("  naive APE : %.*f  (SE %.*f, t %.2f)\n\n",
+  cat(sprintf("  naive APE : %.*f  (SE %.*f, t %.2f)\n",
               digits, x$naive$ape, digits, x$naive$se, x$naive$t))
+  ## After 1.1.0: say so when `cluster` made this standard error.
+  if (identical(x$naive_vcov, "cluster")) {
+    cat(sprintf("              [SE cluster-robust, %d clusters]\n",
+                x$n_clusters))
+  }
+  cat("\n")
 
   if (identical(x$treatment_type, "binary")) {
     cat("  Implied APE at k times the benchmark's latent partial R2s,\n")
@@ -6586,6 +6742,7 @@ apesens_rv <- function(fit, treatment,
                                      c(-1L,  1L), c(-1L, -1L)),
                        engine = c("closed_form", "construction"),
                        cluster = NULL) {
+  vcov_given <- !missing(vcov_fun)
   engine <- match.arg(engine)
   if (!inherits(fit, "glm")) {
     stop("`fit` must be a fitted glm object.")
@@ -6614,6 +6771,23 @@ apesens_rv <- function(fit, treatment,
   ## sensemakr's LPM RV on the same data will typically be smaller.
   T_type <- if (.is_binary_T(T_)) "binary" else "continuous"
 
+  ## After 1.1.0: `cluster` is checked for both treatment types (for a
+  ## continuous treatment it used to be ignored without a word). Without a
+  ## `vcov_fun` it gives the cluster-robust covariance of the probit
+  ## coefficients: the naive standard error and, for a continuous
+  ## treatment, the standard errors behind rv_qa. As in apesens().
+  cluster_used <- !is.null(cluster) && (!vcov_given || T_type == "binary")
+  n_clusters <- if (!cluster_used) NA_integer_
+                else .check_cluster_arg(cluster, length(Y), lists = TRUE)
+  cluster_se <- !is.null(cluster) && !vcov_given
+  if (cluster_se) vcov_fun <- .cluster_vcov_fun(cluster)
+  if (vcov_given) .warn_vcov_fun_formula(vcov_fun, colnames(X_design))
+  if (!is.null(cluster) && vcov_given && T_type == "continuous") {
+    warning("Continuous treatment: `vcov_fun` is given, so `cluster` is ",
+            "not used. Leave `vcov_fun` out for cluster-robust standard ",
+            "errors from `cluster`.", call. = FALSE)
+  }
+
   naive_fit  <- fit_naive_probit(Y, T_, X_design)
   naive_info <- ape_delta_method_se(naive_fit, T_, X_design,
                                      vcov_fun = vcov_fun)
@@ -6621,7 +6795,6 @@ apesens_rv <- function(fit, treatment,
   ## construction (which over-corrects). engine = "construction" keeps the old
   ## path as an explicit cross-check.
   if (T_type == "binary" && engine == "closed_form") {
-    if (!is.null(cluster)) .check_cluster_ids(cluster)
     rv <- .binary_rv_diag(Y, T_, .fixed_r_design(T_, X_design), alpha = alpha,
                           cap_r2 = cap_r2, n_grid = n_grid, cluster = cluster)
     result <- list(rv_q = rv$rv_q, rv_qa = rv$rv_qa, alpha = alpha,
@@ -6629,6 +6802,10 @@ apesens_rv <- function(fit, treatment,
                    naive_t = naive_info$ape / naive_info$se,
                    treatment_type = T_type, cap_r2 = cap_r2,
                    method = "biprobit_fixed_r", grid = rv$grid)
+    if (cluster_se) {
+      result$naive_vcov <- "cluster"
+      result$n_clusters <- n_clusters
+    }
     class(result) <- "apesens_rv_result"
     return(result)
   }
@@ -6720,6 +6897,10 @@ apesens_rv <- function(fit, treatment,
       t_abs = ts_abs
     )
   )
+  if (cluster_se) {
+    result$naive_vcov <- "cluster"
+    result$n_clusters <- n_clusters
+  }
   class(result) <- "apesens_rv_result"
   result
 }
@@ -6732,6 +6913,10 @@ print.apesens_rv_result <- function(x, digits = 4, ...) {
   }
   cat(sprintf("  Naive APE: %.*f (SE %.*f, t %.2f)\n",
               digits, x$naive_ape, digits, x$naive_se, x$naive_t))
+  if (identical(x$naive_vcov, "cluster")) {
+    cat(sprintf("             [SE cluster-robust, %d clusters]\n",
+                x$n_clusters))
+  }
   cat(sprintf("  Grid cap : R^2 in [0.001, %.2f]\n\n", x$cap_r2))
   if (!is.na(x$rv_q)) {
     cat(sprintf("  RV_q  (point-to-zero):       %.4f\n", x$rv_q))

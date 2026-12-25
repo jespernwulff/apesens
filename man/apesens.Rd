@@ -101,20 +101,36 @@ apesens(fit, treatment, benchmark,
   \item{vcov_fun}{Function taking a glm fit and returning a covariance
     matrix for the probit coefficients. Default \code{stats::vcov}. Pass
     \code{function(f) sandwich::vcovHC(f, type = "HC3")} for HC3. It is
-    applied to an internal refit with other column names, so a cluster
-    variable must be given as a vector, not as a formula:
-    \code{function(f) sandwich::vcovCL(f, cluster = df$id)}. With clustered
-    data the analytic standard error is only partly cluster-robust (the
-    terms for the residual treatment variance and for the average over the
-    regressors treat observations as independent); prefer
+    applied to an internal refit of the full sample whose data hold only
+    the regressors, under the column names of the design matrix. A cluster
+    variable inside it must therefore be a vector, not a formula:
+    \code{function(f) sandwich::vcovCL(f, cluster = df$id)}. A formula is
+    looked up outside the data of the fit (R stops, or takes an object of
+    that name from the workspace, whatever it holds), and a warning says
+    so. For clustered data \code{cluster} gives the same covariance without
+    such a function. \code{vcov_fun} is not applied inside bootstrap
+    resamples, which supply values only. With clustered data the analytic
+    standard error is only partly cluster-robust (the terms for the
+    residual treatment variance and for the average over the regressors
+    treat observations as independent); for intervals prefer
     \code{bootstrap = TRUE} with \code{cluster}. For a binary treatment
     \code{vcov_fun} enters the naive standard error only.}
-  \item{cluster}{Optional vector of cluster IDs (length n). With
-    \code{bootstrap = TRUE}, clusters are resampled with replacement. For a
-    binary treatment it also gives cluster-robust standard errors of the
-    sensitivity cells without a bootstrap. For a continuous treatment
-    without a bootstrap it is not used (a warning says so). Missing IDs
-    are an error where it is used.}
+  \item{cluster}{Optional vector of cluster IDs, one per observation used
+    in the fit (if \code{glm()} dropped rows with missing values, drop the
+    same rows). With \code{bootstrap = TRUE}, clusters are resampled with
+    replacement. When no \code{vcov_fun} is given it also makes the
+    analytic standard errors cluster-robust: the naive standard error and
+    the standard errors of the sensitivity cells. For a continuous
+    treatment this is a cluster-robust covariance of the probit
+    coefficients with the factor \eqn{G/(G-1)} for \eqn{G} clusters, the
+    covariance that \code{sandwich::vcovCL(fit, cluster)} returns for a
+    glm; see \code{vcov_fun} for what it leaves out (a message repeats
+    it). For a binary treatment the cells use the clustered sandwich of
+    the constrained bivariate likelihood. A \code{vcov_fun} that is given
+    keeps precedence for the probit coefficients; for a continuous
+    treatment without a bootstrap \code{cluster} is then not used (a
+    warning says so). Missing IDs, a wrong length or a single cluster are
+    an error where it is used.}
   \item{construction_seed}{Integer seed for the orthogonal-basis construction
     (continuous T); not used for binary T.}
   \item{cap_r2}{Cap on the partial-R-squared targets (default 0.95). It
@@ -153,7 +169,9 @@ apesens(fit, treatment, benchmark,
   \code{mode}, \code{treatment_type} (continuous / binary),
   \code{naive} (point + SE + t for the naive APE), \code{envelope}
   (implied APE range per benchmark and k), and \code{details}
-  (the full per-cell sensitivity table). \code{mode =
+  (the full per-cell sensitivity table). When \code{cluster} made the
+  naive standard error, the result also has \code{naive_vcov = "cluster"}
+  and \code{n_clusters}. \code{mode =
   "structural_strict"} without a bootstrap returns \code{details} only,
   one row per \code{k}, with the evaluated \code{sign_product}.
 

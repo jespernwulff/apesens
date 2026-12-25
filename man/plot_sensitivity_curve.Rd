@@ -55,9 +55,11 @@ plot_sensitivity_curve(fit, treatment, result = NULL, boot = NULL,
   \item{vcov_fun}{Covariance function for the naive fit, as in
     \code{\link{apesens}}. Continuous treatments only; for a binary treatment
     the fixed-correlation fit has its own sandwich covariance.}
-  \item{cluster}{Optional cluster identifiers (length n) for cluster-robust
-    standard errors of the fixed-correlation fits. Binary treatments only.
-    Missing identifiers are an error.}
+  \item{cluster}{Optional cluster identifiers (length n) for a
+    cluster-robust band: for a binary treatment through the sandwich of
+    the fixed-correlation fits, for a continuous treatment through the
+    covariance of the probit coefficients when no \code{vcov_fun} is given
+    (as in \code{\link{apesens}}). Missing identifiers are an error.}
   \item{side}{Which sign products of the benchmark multiples to draw:
     \code{"both"} (default) or \code{"toward_zero"}. One value, or one per
     entry of \code{result}.}
